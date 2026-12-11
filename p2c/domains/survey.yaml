@@ -1,0 +1,10 @@
+description: Surveys, reviews and tutorials that cover many methods rather than proposing one.
+prompt_hints: >-
+  A survey has no single method to implement: set implementable to false. Use architecture to list
+  the main families of methods it covers, and method to summarize how the survey organizes the field.
+extra_fields:
+  taxonomy: how the survey groups the methods
+  scope: the years, venues or sub-areas it covers
+  open_problems: the open problems it lists
+backends: []
+dataset_sources: []

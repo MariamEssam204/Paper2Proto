@@ -34,9 +34,10 @@ Other fields get the overview pack. Prototypes are limited to small runs that fi
 CPU in about 10 minutes, so large models are scaled down.
 
 ## Status
-Early stage. Stage 0 works: one model call extracts the method into structured JSON, and a
-first version writes, runs and fixes code from tracebacks. It has not yet been evaluated on
-real papers. See the [roadmap](#roadmap).
+Early stage. Stage 0 is built: for any paper it writes the extraction, a one-page overview,
+the method as a Mermaid diagram, and a report. An early prototype preview (`--implement`)
+writes, runs and fixes code on toy data. Only offline tests have run so far; it has not yet
+been evaluated on real papers. See the [roadmap](#roadmap).
 
 ## Quick start
 ```bash
@@ -44,9 +45,13 @@ python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"            # use ".[dev,ml]" to add PyTorch
 cp .env.example .env               # set P2C_PROVIDER and a free API key, then export them
 pytest                             # offline tests, no key needed
-python run_stage0.py --paper 1512.03385           # extract one paper
-python implement.py https://arxiv.org/abs/1505.04597   # paper -> prototype
+p2c run 1512.03385                 # overview, method diagram, report
+p2c run my_paper.pdf --implement   # plus the early prototype preview
+p2c eval                           # score the Reader on the eval papers
 ```
+Each run writes `runs/<paper_id>/`: `report.md`, `overview.md`, `method.md` (with the
+diagram), `method.mmd`, `extraction.json` and `state.json`. Re-running a paper skips the
+steps already done; add `--fresh` to start over.
 
 **Warning:** generated code runs on your machine in a subprocess with a timeout. That is not
 a sandbox. Read it first, or run it inside Docker, Kaggle or Colab.
@@ -67,14 +72,19 @@ Free quotas change often; check the provider's page.
 ```
 config.yaml        providers, model tiers, budgets
 p2c/
-  llm.py           one client for every provider
+  llm.py           one client for every provider, model tiers from config.yaml
+  agent.py         the shared agent loop: prompt + schema + tools + tier
+  pipeline.py      Stage 0 order: Reader -> Explainer -> Diagrammer -> Reporter
+  state.py         run state, saved after every step
+  registry.py      loads domains, prompts and backends from their folders
   agents/          reader, explainer, diagrammer, librarian, critic, data_agent, coder, tester, orchestrator, reporter
   schemas/         output schemas per agent
   tools/           @tool functions (paper, search, data, files, sandbox)
   backends/        prototype runners: pytorch, numpy
   domains/         one .yaml per field (ml, signal_processing, communications, survey)
   prompts/         <agent>.md, with <domain>/<agent>.md overrides
-  rubrics/         pass/fail checklists per output
+  rubrics/         pass/fail checklists per output (Stage 2)
+  templates/       report templates
 evals/<category>/  test papers with answer keys, scored per field
 tests/             offline tests (no network)
 ```

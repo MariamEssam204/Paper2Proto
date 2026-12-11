@@ -1,0 +1,11 @@
+description: Communications systems (modulation, coding, channels, MIMO, OFDM, networks).
+prompt_hints: >-
+  Describe the transmitter, channel and receiver blocks in order as architecture. The metric is
+  usually BER, SER, capacity or throughput versus SNR.
+extra_fields:
+  modulation: modulation scheme and order (e.g. QPSK, 16-QAM)
+  channel_model: channel model (e.g. AWGN, Rayleigh fading, number of taps)
+  snr_range: SNR or Eb/N0 range used in the results
+  system_params: antennas, subcarriers, code rate, block length
+backends: [numpy]
+dataset_sources: [synthetic]

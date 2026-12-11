@@ -1,6 +1,6 @@
-"""Score a run of Stage 0 outputs against evals/papers.json.
+"""Score a run of Reader outputs against evals/papers.json.
 
-Usage: python -m evals.score outputs/<run_name>
+Usage: python -m evals.score runs/<run_name>   (runs are written by `p2c eval`)
 
 Metrics now: valid JSON rate, extraction accuracy (expected facts found).
 Metrics from Stage 4 on (code runs, shapes match, loss decreases) are read from

@@ -3,7 +3,6 @@
 
 # run outputs and caches (papers are copyrighted: never commit PDFs)
 .cache/
-outputs/
 runs/
 data/
 *.pdf

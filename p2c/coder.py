@@ -1,6 +1,6 @@
 """Write code for an extraction, run it, and fix it from the traceback.
 
-This is an early version of Stage 4 (code as action). Generated code runs in a
+Early preview of Stage 4 (code as action); Stage 4 rebuilds it as the Coder and Tester agents. Generated code runs in a
 subprocess with a timeout in its own folder. That is NOT a security sandbox:
 read the code it writes, or run it in Docker / Kaggle / Colab.
 """
@@ -13,9 +13,9 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .extract import _parse_json
+from .agent import parse_json as _parse_json
 from .llm import LLM
-from .schema import Extraction
+from .schemas.extraction import Extraction
 
 RESULT_TAG = "P2C_RESULT"
 
@@ -94,7 +94,8 @@ def _write(workdir: Path, files: dict[str, str]) -> None:
 
 
 def implement(ext: Extraction, llm: LLM, workdir: Path, max_fixes: int = 3, timeout: int = 300) -> ImplementResult:
-    target = ext.implementation_target if ext.implementation_target in ("pytorch", "numpy") else "pytorch"
+    targets = [t for t in ext.implementation_targets if t in ("pytorch", "numpy")]
+    target = targets[0] if targets else "pytorch"
     libs = "torch and numpy" if target == "pytorch" else "numpy (and scipy if needed)"
     messages = [
         {"role": "system", "content": SYSTEM.format(target=target, libs=libs, budget=timeout // 2, tag=RESULT_TAG)},

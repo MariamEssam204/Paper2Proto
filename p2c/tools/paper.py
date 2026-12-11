@@ -31,7 +31,7 @@ def _download(aid: str) -> Path:
     if wait > 0:
         time.sleep(wait)
     r = requests.get(f"https://arxiv.org/pdf/{aid}", timeout=60,
-                     headers={"User-Agent": "paper2code-agent (study project)"})
+                     headers={"User-Agent": "paper2proto (study project)"})
     _last_request = time.time()
     r.raise_for_status()
     path.write_bytes(r.content)

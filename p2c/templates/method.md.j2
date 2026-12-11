@@ -1,0 +1,7 @@
+# Method: {{ ext.title }}
+
+```mermaid
+{{ mermaid }}```
+
+{% for s in ms.steps %}{{ loop.index }}. **{{ s.label }}**{% if s.detail %}: {{ s.detail }}{% endif %}{% if s.section %} _({{ s.section }})_{% endif %}
+{% endfor %}

@@ -1,0 +1,30 @@
+# {{ ext.title }}
+
+**Area:** {{ ext.paper_type }}{% if ext.implementable %} · **Prototype targets:** {{ ext.implementation_targets | join(", ") or "none yet" }}{% else %} · **Overview only**{% endif %}
+
+{% if ov -%}
+## Problem
+{{ ov.problem }}
+
+## Core idea
+{{ ov.core_idea }}
+
+## Contributions
+{% for c in ov.contributions %}- {{ c }}
+{% endfor %}
+{%- if ov.results_claimed %}
+## Results the paper reports
+{% for r in ov.results_claimed %}- {{ r }}
+{% endfor %}{% endif %}
+{%- if ov.limitations %}
+## Limitations
+{% for l in ov.limitations %}- {{ l }}
+{% endfor %}{% endif %}
+{%- if ov.prerequisites %}
+## Good to know first
+{% for p in ov.prerequisites %}- {{ p }}
+{% endfor %}{% endif %}
+{%- else -%}
+## Method
+{{ ext.method }}
+{% endif %}

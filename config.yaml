@@ -1,10 +1,41 @@
-# Paper2Proto config. API keys stay in environment variables, never here.
-provider: gemini              # gemini | groq | openrouter | cerebras | ollama
-tiers:                        # cheap: Reader, Explainer, Librarian, Reporter; strong: Coder, Critic
-  cheap:  { model: gemini-3.6-flash }
-  strong: { model: gemini-3.6-flash }
+# Paper2Proto config. API keys stay in environment variables, never in this file.
+# Override at run time: P2C_PROVIDER, P2C_MODEL (both tiers), or --provider / --model.
+
+provider: gemini
+
+# Every provider speaks the OpenAI-compatible /chat/completions API.
+# Adding one = adding an entry here. All are free tiers (quotas change often; check them).
+providers:
+  gemini:
+    base_url: https://generativelanguage.googleapis.com/v1beta/openai
+    key_env: GEMINI_API_KEY
+    models: { cheap: gemini-flash-lite-latest, strong: gemini-flash-latest }
+  groq:
+    base_url: https://api.groq.com/openai/v1
+    key_env: GROQ_API_KEY
+    models: { cheap: llama-3.3-70b-versatile, strong: openai/gpt-oss-120b }
+  openrouter:
+    base_url: https://openrouter.ai/api/v1
+    key_env: OPENROUTER_API_KEY
+    models: { cheap: "meta-llama/llama-3.3-70b-instruct:free", strong: "meta-llama/llama-3.3-70b-instruct:free" }
+  cerebras:
+    base_url: https://api.cerebras.ai/v1
+    key_env: CEREBRAS_API_KEY
+    models: { cheap: llama-3.3-70b, strong: llama-3.3-70b }
+  ollama:
+    base_url: http://localhost:11434/v1
+    key_env: null
+    models: { cheap: "qwen2.5:7b", strong: "qwen2.5:7b" }
+
+# Which tier each agent uses (cheap: fast free model, strong: best free model).
+agents:
+  reader: cheap
+  explainer: cheap
+  diagrammer: cheap
+  coder: strong          # Stage 4 preview (--implement)
+
 budgets:
-  max_chars: 120000           # paper text sent to the model
-  run_timeout_s: 600          # CPU, < 10 min per run
-  critic_rounds: 3
-  fix_rounds: 3
+  max_chars: 120000       # paper text sent to the model
+  schema_retries: 2       # repair attempts when a reply fails its schema
+  max_steps: 8            # tool-call steps per agent run
+  run_timeout_s: 600      # CPU, under 10 minutes per run

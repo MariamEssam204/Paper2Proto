@@ -1,0 +1,10 @@
+description: Signal processing (filtering, estimation, transforms, detection, compression of signals).
+prompt_hints: >-
+  Describe the processing blocks in order as architecture. The metric is how the paper measures
+  quality (e.g. MSE, SNR gain, detection probability).
+extra_fields:
+  signal_model: how the input signal is generated or modeled, including noise
+  sampling: sampling rate, frame or block length
+  sweep: the parameter swept in the results (e.g. SNR from 0 to 20 dB)
+backends: [numpy]
+dataset_sources: [synthetic, uci]

@@ -1,0 +1,9 @@
+description: Machine learning and deep learning (models trained on data).
+prompt_hints: >-
+  Describe layers, blocks and their sizes as architecture. The loss is the training objective.
+extra_fields:
+  task: what the model predicts (e.g. image classification, segmentation, language modeling)
+  input_shape: shape of one input example (e.g. 3x224x224, sequence of 512 tokens)
+  training_schedule: epochs or steps, learning-rate schedule, warmup
+backends: [pytorch]
+dataset_sources: [huggingface, torchvision]

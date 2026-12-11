@@ -16,14 +16,25 @@ dependencies = [
   "pypdf>=4.0",
   "numpy>=1.26",
   "pyyaml>=6.0",
+  "jinja2>=3.1",
 ]
+
+[project.scripts]
+p2c = "cli:main"
 
 [project.optional-dependencies]
 ml = ["torch>=2.2"]          # only for generated PyTorch code; CPU build is fine
 dev = ["pytest>=8", "ruff>=0.6"]
 
+[tool.setuptools]
+py-modules = ["cli"]
+
 [tool.setuptools.packages.find]
-include = ["p2c*"]
+include = ["p2c*", "evals*"]
+
+[tool.setuptools.package-data]
+p2c = ["prompts/*.md", "prompts/*/*.md", "domains/*.yaml", "templates/*.j2", "rubrics/*"]
+evals = ["*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -32,5 +43,5 @@ markers = ["online: needs an API key and network (skipped in CI)"]
 addopts = "-m 'not online'"
 
 [tool.ruff]
-line-length = 110
+line-length = 120
 target-version = "py311"
