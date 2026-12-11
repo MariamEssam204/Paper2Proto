@@ -1,0 +1,10 @@
+# Paper2Proto config. API keys stay in environment variables, never here.
+provider: gemini              # gemini | groq | openrouter | cerebras | ollama
+tiers:                        # cheap: Reader, Explainer, Librarian, Reporter; strong: Coder, Critic
+  cheap:  { model: gemini-3.6-flash }
+  strong: { model: gemini-3.6-flash }
+budgets:
+  max_chars: 120000           # paper text sent to the model
+  run_timeout_s: 600          # CPU, < 10 min per run
+  critic_rounds: 3
+  fix_rounds: 3

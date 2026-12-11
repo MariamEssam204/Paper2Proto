@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "paper2proto"
+version = "0.0.1"
+description = "A researcher's assistant that turns your paper into a runnable prototype."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Mariam Essam" }]
+dependencies = [
+  "requests>=2.31",
+  "pydantic>=2.6",
+  "pypdf>=4.0",
+  "numpy>=1.26",
+  "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+ml = ["torch>=2.2"]          # only for generated PyTorch code; CPU build is fine
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[tool.setuptools.packages.find]
+include = ["p2c*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+markers = ["online: needs an API key and network (skipped in CI)"]
+addopts = "-m 'not online'"
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"

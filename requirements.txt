@@ -1,0 +1,6 @@
+requests>=2.31
+pydantic>=2.6
+pypdf>=4.0
+numpy>=1.26
+pyyaml>=6.0
+# torch>=2.2   # optional, for generated ML code

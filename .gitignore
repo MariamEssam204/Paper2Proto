@@ -1,0 +1,25 @@
+# secrets
+.env
+
+# run outputs and caches (papers are copyrighted: never commit PDFs)
+.cache/
+outputs/
+runs/
+data/
+*.pdf
+
+# python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+
+# editors / OS
+.vscode/
+.idea/
+.DS_Store
