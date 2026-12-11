@@ -152,3 +152,35 @@ def test_judge_run(tmp_path):
                         text_loader=lambda r, n: pytest.fail("should not reload"), log=lambda m: None)
     rows = score_run(tmp_path, [_resnet()])
     assert rows[0]["judge_pass"] is True and rows[0]["judge_ratio"] == 1.0
+
+
+def test_judge_stops_on_quota_and_keeps_grades(tmp_path):
+    import requests
+    (tmp_path / "resnet").mkdir()
+    (tmp_path / "resnet" / "state.json").write_text(json.dumps(
+        {"extraction": EXTRACTION, "overview": OVERVIEW, "method_steps": STEPS, "steps": []}))
+
+    class QuotaLLM(FakeLLM):
+        def chat(self, messages, **kw):
+            if self.replies:
+                return super().chat(messages, **kw)
+            resp = requests.Response()
+            resp.status_code = 429
+            raise requests.HTTPError("429 Too Many Requests", response=resp)
+
+    first = {"checks": [{"id": c.id, "passed": True} for c in registry.rubric("extraction").checks]}
+    out = judge_mod.judge_run(tmp_path, QuotaLLM([first]), papers=[_resnet()],
+                              text_loader=lambda r, n: "text", log=lambda m: None)
+    assert list(out["resnet"]) == ["extraction"]
+    assert list(json.loads((tmp_path / "resnet" / "judge.json").read_text())) == ["extraction"]
+
+
+def test_runner_restarts_paper_when_key_points_elsewhere(tmp_path):
+    key = _resnet()
+    run_eval([dict(key, arxiv="1111.11111")], lambda a: FakeLLM([EXTRACTION, OVERVIEW, STEPS]), tmp_path,
+             log=lambda m: None, text_loader=lambda r, n: "text")
+    (tmp_path / "resnet" / "judge.json").write_text("{}")
+    llm = FakeLLM([EXTRACTION, OVERVIEW, STEPS])
+    run_eval([key], lambda a: llm, tmp_path, log=lambda m: None, text_loader=lambda r, n: "text")
+    assert not llm.replies and not (tmp_path / "resnet" / "judge.json").exists()
+    assert json.loads((tmp_path / "resnet" / "state.json").read_text())["paper_ref"] == key["arxiv"]

@@ -29,9 +29,15 @@ def run_eval(papers: list[dict], llm_for: Callable[[str], object], run_dir: Path
     try:
         for i, p in enumerate(papers):
             log(f"[{i + 1}/{len(papers)}] {p['id']} ({p['arxiv']}, {p['group']})")
+            out = run_dir / p["id"]
+            saved = out / "state.json"
+            fresh = saved.exists() and json.loads(saved.read_text()).get("paper_ref") != p["arxiv"]
+            if fresh:  # the answer key's paper changed: drop the old outputs and grades
+                log("    answer key points to a different paper now; starting this paper over")
+                (out / "judge.json").unlink(missing_ok=True)
             try:
                 st = run_paper(p["arxiv"], llm_for, max_chars, pid=p["id"], text_loader=text_loader,
-                               log=lambda m: log("    " + m))
+                               log=lambda m: log("    " + m), fresh=fresh)
                 for issue in st.open_issues:
                     log(f"    open issue: {issue[:200]}")
             except Exception as e:  # keep going; a failed paper scores 0

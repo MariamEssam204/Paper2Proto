@@ -1,6 +1,7 @@
 requests>=2.31
 pydantic>=2.6
 pypdf>=4.0
+fonttools>=4.0
 numpy>=1.26
 pyyaml>=6.0
 jinja2>=3.1

@@ -63,11 +63,20 @@ def judge_run(run_dir: Path, llm, max_chars: int = 60_000, papers: list[dict] | 
         todo = [a for a, key in ARTIFACTS.items() if outputs.get(key) and a not in done]
         if todo:
             log(f"[{i + 1}/{len(papers)}] judging {p['id']}: {', '.join(todo)}")
-            text = text_loader(p["arxiv"], max_chars)
-            for a in todo:
-                done[a] = judge_artifact(a, outputs[ARTIFACTS[a]], p, text, llm).model_dump()
-                jf.write_text(json.dumps(done, indent=2, ensure_ascii=False))
-                if pause:
-                    time.sleep(pause)
+            try:
+                text = text_loader(p["arxiv"], max_chars)
+                for a in todo:
+                    done[a] = judge_artifact(a, outputs[ARTIFACTS[a]], p, text, llm).model_dump()
+                    jf.write_text(json.dumps(done, indent=2, ensure_ascii=False))
+                    if pause:
+                        time.sleep(pause)
+            except Exception as e:  # keep what is graded; a re-run continues from here
+                status = getattr(getattr(e, "response", None), "status_code", None)
+                if status == 429:
+                    log(f"    judge quota reached (429). Graded so far is saved; run `p2c judge {run_dir}` "
+                        "later to finish.")
+                    out[p["id"]] = done
+                    return out
+                log(f"    judge ERROR {type(e).__name__}: {str(e)[:200]}")
         out[p["id"]] = done
     return out
