@@ -9,7 +9,7 @@ class Overview(BaseModel):
     core_idea: str = Field(description="the approach in plain words")
     contributions: list[str]
     results_claimed: list[str] = Field(default_factory=list,
-                                       description="as the paper states them, with the section")
+                                       description="exact numbers, setting, baseline, table/section")
     limitations: list[str] = Field(default_factory=list, description="stated by the paper, or obvious from it")
     prerequisites: list[str] = Field(default_factory=list, description="concepts a reader should know first")
     sources: dict[str, str] = Field(default_factory=dict,

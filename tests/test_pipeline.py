@@ -23,6 +23,7 @@ def test_full_pipeline_and_resume(runs):
     for f in ("state.json", "extraction.json", "overview.md", "method.mmd", "method.md", "report.md"):
         assert (out / f).exists(), f
     report = (out / "report.md").read_text()
+    assert "## Key numbers and settings" in report and "| weight decay | 1e-4 |" in report
     assert "## Core idea" in report and "```mermaid" in report and "## Unclear in the paper" in report
     assert [s.agent for s in st.steps] == ["reader", "explainer", "diagrammer"]
 

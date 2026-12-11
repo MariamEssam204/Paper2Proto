@@ -4,6 +4,21 @@
 
 {{ method_md }}
 {% endif %}
+{%- if ext.architecture or ext.hyperparams or ext.loss_or_metric.name %}
+## Key numbers and settings
+{% if ext.architecture %}
+| Component | What it does | Details |
+|---|---|---|
+{% for c in ext.architecture %}| {{ c.name }} | {{ c.description }} | {{ c.details }} |
+{% endfor %}{% endif %}
+{%- if ext.hyperparams %}
+| Setting | Value | Note |
+|---|---|---|
+{% for h in ext.hyperparams %}| {{ h.name }} | {{ h.value }} | {{ h.note }} |
+{% endfor %}{% endif %}
+{%- if ext.loss_or_metric.name %}
+**{{ "Loss" if ext.paper_type == "ml" else "Metric" }}:** {{ ext.loss_or_metric.name }}{% if ext.loss_or_metric.formula %}: `{{ ext.loss_or_metric.formula }}`{% endif %}
+{% endif %}{% endif %}
 {%- if ext.domain_fields %}
 ## Key details ({{ ext.paper_type }})
 {% for k, v in ext.domain_fields.items() %}- **{{ k }}:** {{ v }}

@@ -7,6 +7,7 @@ Rules:
 - "contributions": the main families of methods, one line each.
 - "results_claimed": the survey's main conclusions or comparisons, with sections.
 - "limitations": what the survey leaves out (years, sub-areas), plus the open problems it lists.
+- Keep the numbers the survey reports (counts of papers, benchmark scores) exactly, with units.
 - Use only what the paper says. "sources": the section for each field and conclusion.
 
 Reply with one JSON object of this shape and nothing else:
