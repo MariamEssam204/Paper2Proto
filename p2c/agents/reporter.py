@@ -1,6 +1,7 @@
 """Reporter v1: plain templates assemble the outputs; no LLM call, so nothing is invented here."""
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 from jinja2 import Environment, FileSystemLoader
@@ -10,6 +11,8 @@ from .diagrammer import to_mermaid
 
 _env = Environment(loader=FileSystemLoader(Path(__file__).resolve().parent.parent / "templates"),
                    keep_trailing_newline=True, trim_blocks=False, lstrip_blocks=False)
+_env.filters["oneline"] = lambda s: re.sub(r"\s+", " ", str(s or "")).strip()
+_env.filters["cell"] = lambda s: _env.filters["oneline"](s).replace("|", "\\|")
 
 
 def write(state: RunState) -> dict[str, Path]:

@@ -22,6 +22,12 @@ class Loss(BaseModel):
     terms: list[str] = []
 
 
+class Equation(BaseModel):
+    name: str = Field(description="what it computes, e.g. conv output size")
+    formula: str = Field(description="exactly as in the paper")
+    meaning: str = Field("", description="what each symbol stands for")
+
+
 class DatasetInfo(BaseModel):
     name: str = Field("", description="dataset name, or 'synthetic' if the paper generates its data")
     source_url: str = Field("", description="only if the paper gives it")
@@ -42,6 +48,11 @@ class Extraction(BaseModel):
     architecture: list[Component] = Field(default_factory=list)
     loss_or_metric: Loss = Field(default_factory=Loss)
     hyperparams: list[Hyperparam] = Field(default_factory=list)
+    equations: list[Equation] = Field(default_factory=list, description="every formula the method relies on")
+    numeric_facts: list[str] = Field(default_factory=list,
+                                     description="concrete numbers and worked examples, each with its context")
+    guidelines: list[str] = Field(default_factory=list,
+                                  description="design rules or practical advice the paper gives")
     dataset: DatasetInfo = Field(default_factory=DatasetInfo)
     pseudocode: str = ""
     domain_fields: dict[str, str] = Field(default_factory=dict,

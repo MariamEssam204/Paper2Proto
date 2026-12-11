@@ -8,6 +8,7 @@ class Overview(BaseModel):
     problem: str = Field(description="the gap the paper addresses")
     core_idea: str = Field(description="the approach in plain words")
     contributions: list[str]
+    has_experiments: bool = Field(True, description="false if the paper reports no experiments or measurements")
     results_claimed: list[str] = Field(default_factory=list,
                                        description="exact numbers, setting, baseline, table/section")
     limitations: list[str] = Field(default_factory=list, description="stated by the paper, or obvious from it")

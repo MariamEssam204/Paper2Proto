@@ -24,6 +24,8 @@ def test_full_pipeline_and_resume(runs):
         assert (out / f).exists(), f
     report = (out / "report.md").read_text()
     assert "## Key numbers and settings" in report and "| weight decay | 1e-4 |" in report
+    assert "`(V - R + 2Z)/S + 1`" in report and "784 weights" in report
+    assert "## Design guidelines from the paper" in report
     assert "## Core idea" in report and "```mermaid" in report and "## Unclear in the paper" in report
     assert [s.agent for s in st.steps] == ["reader", "explainer", "diagrammer"]
 
@@ -52,3 +54,14 @@ def test_unknown_type_and_failed_step_recorded(runs):
     saved = json.loads((runs / "x" / "state.json").read_text())
     assert saved["steps"][1]["valid"] is False
     assert "Open issues in this run" in (runs / "x" / "report.md").read_text()
+
+
+def test_tutorial_without_experiments(runs):
+    ov = dict(OVERVIEW, has_experiments=False, results_claimed=[])
+    steps = {"steps": [{"id": "s1", "label": "Pool", "detail": "Max\n pooling.", "section": "2.3 Pooling"}]}
+    llm = FakeLLM([dict(EXTRACTION, hyperparams=[{"name": "a|b", "value": "1"}]), ov, steps])
+    run_paper("t.pdf", lambda a: llm, log=lambda m: None, text_loader=lambda r, n: "text")
+    report = (runs / "t" / "report.md").read_text()
+    assert "The paper reports no experiments" in report
+    assert "1. **Pool**: Max pooling. (Section: 2.3 Pooling)" in report
+    assert "| a\\|b | 1 |" in report

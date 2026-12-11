@@ -15,7 +15,10 @@
 {%- if ov.results_claimed %}
 ## Results the paper reports
 {% for r in ov.results_claimed %}- {{ r }}
-{% endfor %}{% endif %}
+{% endfor %}{% elif not ov.has_experiments %}
+## Results the paper reports
+The paper reports no experiments; see the numbers and settings below.
+{% endif %}
 {%- if ov.limitations %}
 ## Limitations
 {% for l in ov.limitations %}- {{ l }}

@@ -4,21 +4,33 @@
 
 {{ method_md }}
 {% endif %}
-{%- if ext.architecture or ext.hyperparams or ext.loss_or_metric.name %}
+{%- if ext.architecture or ext.hyperparams or ext.loss_or_metric.name or ext.equations or ext.numeric_facts %}
 ## Key numbers and settings
 {% if ext.architecture %}
 | Component | What it does | Details |
 |---|---|---|
-{% for c in ext.architecture %}| {{ c.name }} | {{ c.description }} | {{ c.details }} |
+{% for c in ext.architecture %}| {{ c.name | cell }} | {{ c.description | cell }} | {{ c.details | cell }} |
 {% endfor %}{% endif %}
 {%- if ext.hyperparams %}
 | Setting | Value | Note |
 |---|---|---|
-{% for h in ext.hyperparams %}| {{ h.name }} | {{ h.value }} | {{ h.note }} |
+{% for h in ext.hyperparams %}| {{ h.name | cell }} | {{ h.value | cell }} | {{ h.note | cell }} |
 {% endfor %}{% endif %}
 {%- if ext.loss_or_metric.name %}
 **{{ "Loss" if ext.paper_type == "ml" else "Metric" }}:** {{ ext.loss_or_metric.name }}{% if ext.loss_or_metric.formula %}: `{{ ext.loss_or_metric.formula }}`{% endif %}
-{% endif %}{% endif %}
+{% endif %}
+{%- if ext.equations %}
+**Equations**
+{% for e in ext.equations %}- {{ e.name }}: `{{ e.formula }}`{% if e.meaning %} ({{ e.meaning }}){% endif %}
+{% endfor %}{% endif %}
+{%- if ext.numeric_facts %}
+**Numbers from the paper**
+{% for n in ext.numeric_facts %}- {{ n }}
+{% endfor %}{% endif %}{% endif %}
+{%- if ext.guidelines %}
+## Design guidelines from the paper
+{% for g in ext.guidelines %}- {{ g }}
+{% endfor %}{% endif %}
 {%- if ext.domain_fields %}
 ## Key details ({{ ext.paper_type }})
 {% for k, v in ext.domain_fields.items() %}- **{{ k }}:** {{ v }}
