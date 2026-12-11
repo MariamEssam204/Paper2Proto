@@ -1,5 +1,7 @@
 # Paper2Proto
 
+![Paper2Proto: a researcher's assistant that turns your paper into a runnable prototype](docs/assets/banner.svg)
+
 **A researcher's assistant that turns your paper into a runnable prototype.**
 
 Give it an arXiv link or a PDF. Paper2Proto reads the method, writes a small implementation
