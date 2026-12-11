@@ -1,0 +1,398 @@
+{
+ "group": "communications",
+ "papers": [
+  {
+   "id": "polar_codes",
+   "name": "Channel Polarization: A Method for Constructing Capacity-Achieving Codes",
+   "arxiv": "0807.3917",
+   "field": "communications",
+   "stress": [
+    "equations",
+    "worked_numbers"
+   ],
+   "expect": {
+    "paper_type": "communications",
+    "implementable": true
+   },
+   "quick": true,
+   "checks": [
+    {
+     "field": "method",
+     "desc": "channel polarization",
+     "patterns": [
+      "polariz"
+     ],
+     "critical": true
+    },
+    {
+     "field": "any",
+     "desc": "kernel F = [[1,0],[1,1]] and Kronecker power",
+     "patterns": [
+      "kronecker",
+      "⊗",
+      "F\\s*\\^?\\s*⊗"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "successive cancellation decoding",
+     "patterns": [
+      "successive cancellation",
+      "\\bSC\\b"
+     ],
+     "critical": true
+    },
+    {
+     "field": "any",
+     "desc": "complexity O(N log N)",
+     "patterns": [
+      "N\\s*log\\s*N"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "Bhattacharyya parameter",
+     "patterns": [
+      "bhattacharyya",
+      "Z\\s*\\(\\s*W"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "binary erasure channel recursion",
+     "patterns": [
+      "erasure",
+      "\\bBEC\\b"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "frozen bits / information set",
+     "patterns": [
+      "frozen",
+      "information set"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "symmetric capacity I(W)",
+     "patterns": [
+      "capacity"
+     ]
+    }
+   ],
+   "judge_notes": "Polar codes: combine N=2^n copies of a B-DMC W with G_N = B_N F^{⊗n}, F=[[1,0],[1,1]]; split into synthetic channels W_N^(i) that polarize to capacity 0 or 1; send data on the good ones, freeze the rest. Successive cancellation decoding, encoding and decoding O(N log N). For the BEC: Z(W^(2i-1)) = 2Z - Z^2, Z(W^(2i)) = Z^2. Achieves symmetric capacity I(W); block error probability O(N^-1/4) in this paper."
+  },
+  {
+   "id": "otfs",
+   "name": "Orthogonal Time Frequency Space Modulation",
+   "arxiv": "1808.00519",
+   "field": "communications",
+   "stress": [
+    "equations"
+   ],
+   "expect": {
+    "paper_type": "communications",
+    "implementable": true
+   },
+   "quick": true,
+   "checks": [
+    {
+     "field": "method",
+     "desc": "delay-Doppler domain modulation",
+     "patterns": [
+      "delay.?doppler"
+     ],
+     "critical": true
+    },
+    {
+     "field": "any",
+     "desc": "Heisenberg transform",
+     "patterns": [
+      "heisenberg"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "Wigner transform at the receiver",
+     "patterns": [
+      "wigner"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "symplectic Fourier transform (ISFFT / SFFT)",
+     "patterns": [
+      "symplectic",
+      "SFFT"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "time-varying / doubly-dispersive channel h(tau, nu)",
+     "patterns": [
+      "doppler",
+      "time.?varying"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "compared with OFDM",
+     "patterns": [
+      "\\bOFDM\\b"
+     ],
+     "critical": true
+    },
+    {
+     "field": "any",
+     "desc": "grid N time slots x M subcarriers",
+     "patterns": [
+      "\\bM\\b",
+      "\\bN\\b"
+     ]
+    }
+   ],
+   "judge_notes": "OTFS places QAM symbols on an N x M delay-Doppler grid, maps them to the time-frequency lattice (nT, m delta f) with the inverse symplectic finite Fourier transform, then a Heisenberg transform makes the waveform; the receiver applies the Wigner transform and SFFT. Channel h(tau, nu) becomes a 2D (twisted) convolution in the delay-Doppler domain, so all symbols see the same channel. Reported gains over OFDM of several dB in block error rate in high-Doppler, short-packet and large-array settings."
+  },
+  {
+   "id": "irs_beamforming",
+   "name": "Intelligent Reflecting Surface Enhanced Wireless Network via Joint Active and Passive Beamforming",
+   "arxiv": "1810.03961",
+   "field": "communications",
+   "stress": [
+    "two_column",
+    "equations"
+   ],
+   "expect": {
+    "paper_type": "communications",
+    "implementable": true
+   },
+   "checks": [
+    {
+     "field": "method",
+     "desc": "IRS with joint active and passive beamforming",
+     "patterns": [
+      "passive"
+     ],
+     "critical": true
+    },
+    {
+     "field": "any",
+     "desc": "minimize AP transmit power subject to SINR constraints",
+     "patterns": [
+      "transmit power"
+     ],
+     "critical": true
+    },
+    {
+     "field": "any",
+     "desc": "SINR constraints per user",
+     "patterns": [
+      "\\bSINR\\b"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "semidefinite relaxation",
+     "patterns": [
+      "semidefinite relaxation",
+      "\\bSDR\\b"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "alternating optimization",
+     "patterns": [
+      "alternating optimization",
+      "alternating"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "unit-modulus phase shifts",
+     "patterns": [
+      "unit.?modulus",
+      "phase shift"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "SNR grows with N^2 (squared number of elements)",
+     "patterns": [
+      "N\\s*\\^?\\s*2|N²|quadratic|squared"
+     ]
+    }
+   ],
+   "judge_notes": "MISO downlink: multi-antenna AP, IRS with N passive reflecting elements, single-antenna users. Minimize total AP transmit power by jointly optimizing AP beamforming and IRS phase shifts subject to per-user SINR constraints; non-convex. Solutions: semidefinite relaxation (SDR) and a lower-complexity alternating optimization. Single-user case: receive SNR increases quadratically with N (power scaling law). Simulations compare with no-IRS and other baselines."
+  },
+  {
+   "id": "dl_phy",
+   "name": "An Introduction to Deep Learning for the Physical Layer",
+   "arxiv": "1702.00742",
+   "field": "communications",
+   "stress": [
+    "two_column",
+    "worked_numbers"
+   ],
+   "expect": {
+    "paper_type": "communications",
+    "implementable": true,
+    "has_experiments": true
+   },
+   "checks": [
+    {
+     "field": "method",
+     "desc": "communication system as an autoencoder",
+     "patterns": [
+      "autoencoder"
+     ],
+     "critical": true
+    },
+    {
+     "field": "any",
+     "desc": "end-to-end learning of transmitter and receiver",
+     "patterns": [
+      "end.?to.?end"
+     ],
+     "critical": true
+    },
+    {
+     "field": "any",
+     "desc": "(n,k) e.g. (7,4) system",
+     "patterns": [
+      "\\(\\s*7\\s*,\\s*4\\s*\\)"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "one-hot message of M = 2^k",
+     "patterns": [
+      "one.?hot"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "energy / power normalization layer",
+     "patterns": [
+      "normaliz"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "AWGN channel layer",
+     "patterns": [
+      "\\bAWGN\\b"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "block error rate vs Eb/N0",
+     "patterns": [
+      "\\bBLER\\b",
+      "block error"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "compared with Hamming code",
+     "patterns": [
+      "hamming"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "radio transformer networks",
+     "patterns": [
+      "radio transformer",
+      "\\bRTN\\b"
+     ]
+    }
+   ],
+   "judge_notes": "Transmitter, channel and receiver as one autoencoder; message s in M=2^k one-hot; n channel uses; (n,k) notation e.g. (7,4) and (2,2). Normalization layer enforces energy/power constraint; AWGN noise layer; softmax receiver; categorical cross-entropy. BLER vs Eb/N0 compared with Hamming (7,4) code with hard and ML decoding. Also multi-user interference channel, radio transformer networks, and CNN modulation classification."
+  },
+  {
+   "id": "dl_ofdm",
+   "name": "Power of Deep Learning for Channel Estimation and Signal Detection in OFDM Systems",
+   "arxiv": "1708.08514",
+   "field": "communications",
+   "stress": [
+    "two_column",
+    "worked_numbers"
+   ],
+   "expect": {
+    "paper_type": "communications",
+    "implementable": true
+   },
+   "checks": [
+    {
+     "field": "method",
+     "desc": "DNN for joint channel estimation and detection",
+     "patterns": [
+      "deep|DNN|neural"
+     ],
+     "critical": true
+    },
+    {
+     "field": "any",
+     "desc": "64 subcarriers",
+     "number": 64
+    },
+    {
+     "field": "any",
+     "desc": "CP length 16",
+     "number": 16
+    },
+    {
+     "field": "any",
+     "desc": "QPSK",
+     "patterns": [
+      "\\bQPSK\\b"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "layers 256-500-250-120-16",
+     "patterns": [
+      "256",
+      "500"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "16 bits per model",
+     "number": 16
+    },
+    {
+     "field": "any",
+     "desc": "baselines LS and MMSE",
+     "patterns": [
+      "\\bMMSE\\b"
+     ],
+     "critical": true
+    },
+    {
+     "field": "any",
+     "desc": "WINNER II channel",
+     "patterns": [
+      "winner"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "8 pilots experiment",
+     "number": 8
+    },
+    {
+     "field": "any",
+     "desc": "no cyclic prefix / clipping robustness",
+     "patterns": [
+      "clipping",
+      "without CP",
+      "cyclic prefix"
+     ]
+    }
+   ],
+   "judge_notes": "OFDM with 64 subcarriers, CP 16, QPSK, WINNER II channel (urban, 2.6 GHz). Frame = one pilot block (64 pilots) + one data block. DNN with layers 256, 500, 250, 120, 16 (ReLU hidden, sigmoid output), L2 loss; each model detects 16 bits. Baselines LS and MMSE. With 8 pilots, without CP, or with clipping, LS/MMSE saturate while the DNN keeps improving. Trained offline on simulated data."
+  }
+ ]
+}

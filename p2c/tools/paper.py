@@ -17,14 +17,15 @@ _last_request = 0.0
 
 
 def arxiv_id(ref: str) -> str | None:
-    m = re.search(r"(\d{4}\.\d{4,5})(v\d+)?", ref)
+    """New-style ids (1512.03385) and old-style ones (math/0409186)."""
+    m = re.search(r"(\d{4}\.\d{4,5})(v\d+)?", ref) or re.search(r"([a-z][a-z.-]*/\d{7})(v\d+)?", ref)
     return m.group(1) if m else None
 
 
 def _download(aid: str) -> Path:
     global _last_request
     CACHE.mkdir(parents=True, exist_ok=True)
-    path = CACHE / f"{aid}.pdf"
+    path = CACHE / f"{aid.replace('/', '_')}.pdf"
     if path.exists():
         return path
     wait = 3 - (time.time() - _last_request)

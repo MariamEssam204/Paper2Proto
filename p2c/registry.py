@@ -1,8 +1,8 @@
 """Registries: domains, prompts and backends are loaded from their folders.
 
 Adding a domain = a new p2c/domains/<name>.yaml. Adding a prompt override =
-p2c/prompts/<domain>/<agent>.md. Adding a backend = a module in p2c/backends/
-that calls register_backend. No core edits needed.
+p2c/prompts/<domain>/<agent>.md. Adding a rubric override = p2c/rubrics/<domain>/<artifact>.yaml.
+Adding a backend = a module in p2c/backends/ that calls register_backend. No core edits needed.
 """
 from __future__ import annotations
 
@@ -17,6 +17,7 @@ from pydantic import BaseModel, Field
 PKG = Path(__file__).resolve().parent
 DOMAINS_DIR = PKG / "domains"
 PROMPTS_DIR = PKG / "prompts"
+RUBRICS_DIR = PKG / "rubrics"
 
 
 class Domain(BaseModel):
@@ -48,6 +49,19 @@ def prompt(agent: str, domain_name: str | None = None) -> str:
         if override.exists():
             return override.read_text()
     return (PROMPTS_DIR / f"{agent}.md").read_text()
+
+
+def rubric(artifact: str, domain_name: str | None = None):
+    """rubrics/<domain>/<artifact>.yaml if it exists, else rubrics/<artifact>.yaml."""
+    from .schemas.review import Rubric
+    path = RUBRICS_DIR / f"{artifact}.yaml"
+    if domain_name and (RUBRICS_DIR / domain_name / f"{artifact}.yaml").exists():
+        path = RUBRICS_DIR / domain_name / f"{artifact}.yaml"
+    return Rubric.model_validate({"artifact": artifact, **yaml.safe_load(path.read_text())})
+
+
+def rubric_artifacts() -> list[str]:
+    return sorted(f.stem for f in RUBRICS_DIR.glob("*.yaml"))
 
 
 # Backends (filled from Stage 4: pytorch, numpy; later octave, kicad).

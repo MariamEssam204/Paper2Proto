@@ -1,0 +1,44 @@
+# Rubric for the Reader's Extraction. Binary checks, summed. Pass = every critical check passes
+# and the share of passed checks reaches pass_ratio. Human-written; frozen for a stage once its
+# baseline is logged. Domain overrides: p2c/rubrics/<domain>/extraction.yaml.
+pass_ratio: 0.8
+checks:
+  - id: routing
+    critical: true
+    question: >-
+      Are paper_type and implementable right for this paper? Implementable only if its core method
+      can run as code on a CPU in minutes (possibly scaled down); surveys and pure theory are not.
+  - id: method_faithful
+    critical: true
+    question: Does "method" state the paper's core idea correctly, as the paper states it?
+  - id: no_invented_numbers
+    critical: true
+    question: >-
+      Does every number in hyperparams, equations, numeric_facts and architecture appear in the paper
+      with the same value? (Fail if any number is invented or changed.)
+  - id: key_equations
+    question: >-
+      Are the formulas the method relies on in "equations", written as the paper writes them?
+      (Pass if the paper has none and the list is empty.)
+  - id: worked_numbers
+    question: >-
+      Are the concrete numbers, settings and worked examples the paper gives captured in
+      numeric_facts or hyperparams, each with its context?
+  - id: guidelines
+    question: >-
+      Are the design rules or practical advice the paper states listed in "guidelines"?
+      (Pass if the paper gives none and the list is empty.)
+  - id: architecture_complete
+    question: >-
+      Does "architecture" list the components in order with the sizes and activations the paper
+      gives, including where each activation sits?
+  - id: wording_kept
+    question: >-
+      Is every statement as strong as the paper's and no stronger (nothing generalized, no hedge
+      removed, no "all" where the paper says "some")?
+  - id: unclear_reasonable
+    question: >-
+      Does "unclear_details" list only details the paper truly leaves out, without padding (for a
+      tutorial or overview, not every unspecified size)?
+  - id: evidence_given
+    question: Does "evidence" point to a section or short quote for the fields that are filled?

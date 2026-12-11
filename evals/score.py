@@ -1,10 +1,21 @@
-"""Score a run of Reader outputs against evals/papers.json.
+"""Score an eval run against the answer keys in evals/<group>/papers.json.
 
-Usage: python -m evals.score runs/<run_name>   (runs are written by `p2c eval`)
+Usage: p2c score runs/<run_name>      (p2c eval runs the agent, then calls this)
 
-Metrics now: valid JSON rate, extraction accuracy (expected facts found).
-Metrics from Stage 4 on (code runs, shapes match, loss decreases) are read from
-each output's "code" block when present and shown as n/a until then.
+Automatic checks (no LLM):
+- valid: Reader, Explainer and Diagrammer each returned schema-valid output
+- facts: expected facts found in the outputs (checks in the answer key; "critical" ones listed apart)
+- route: paper_type and implementable match the key; no code for non-implementable papers
+- experiments: overview.has_experiments matches the key (when the key says)
+- diagram: at least 3 steps, unique ids, every edge between known steps, renders to Mermaid
+- clean text: no glued words from PDF extraction (e.g. "convolutionalneuralnetworks")
+Judge results (evals/judge.py) are read from runs/<run>/<paper>/judge.json when present.
+
+Results are reported per group (ml, signal_processing, communications, survey, stress), per
+failure type (stress tag) and overall, written to runs/<run>/results.md and appended to
+evals/results_log.csv (one row per group and per tag).
+
+Adding a category = adding evals/<name>/papers.json. No code changes.
 """
 from __future__ import annotations
 
@@ -16,8 +27,42 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-EVALS = Path(__file__).parent / "papers.json"
-LOG = Path(__file__).parent / "results_log.csv"
+EVALS_DIR = Path(__file__).parent
+LOG = EVALS_DIR / "results_log.csv"
+STRESS_TAGS = {
+    "tutorial": "tutorials and papers with no experiments",
+    "equations": "equation-heavy papers",
+    "worked_numbers": "papers with worked numeric examples or exact settings",
+    "two_column": "two-column PDFs",
+    "tables": "table-heavy results",
+}
+CHECK_KINDS = ("patterns", "number", "equals", "empty")
+
+
+# ---------- answer keys ----------
+
+def load_papers(groups: list[str] | None = None, only: list[str] | None = None, quick: bool = False) -> list[dict]:
+    """Every evals/<group>/papers.json, in group order. Each paper gets its 'group'."""
+    papers = []
+    for f in sorted(EVALS_DIR.glob("*/papers.json")):
+        group = f.parent.name
+        if groups and group not in groups:
+            continue
+        for p in json.loads(f.read_text())["papers"]:
+            papers.append({**p, "group": group})
+    if only:
+        papers = [p for p in papers if p["id"] in only]
+    if quick:
+        papers = [p for p in papers if p.get("quick")]
+    return papers
+
+
+def expected_types(paper: dict) -> list[str]:
+    t = paper.get("expect", {}).get("paper_type", [])
+    return [t] if isinstance(t, str) else list(t)
+
+
+# ---------- number parsing ----------
 
 _NUM = re.compile(r"10\s*\^\s*\{?[-−]?\d+\}?|(?<![\w.])\d+(?:\.\d+)?\s*[kK]\b|(?<![\w.])[-−]?\d[\d,]*(?:\.\d+)?(?:\s*[eE]\s*[-−+]?\d+)?")
 
@@ -41,88 +86,222 @@ def numbers_in(text: str) -> list[float]:
     return out
 
 
-def field_text(extraction: dict, field: str) -> str:
+# ---------- checks ----------
+
+_MISSING = object()
+
+
+def resolve(outputs: dict, field: str):
+    """'overview.results_claimed', 'method_steps', 'any' (whole extraction), 'all' (every output),
+    or a bare extraction field such as 'hyperparams'."""
+    if field == "all":
+        return {k: outputs.get(k) for k in ("extraction", "overview", "method_steps")}
     if field == "any":
-        return json.dumps(extraction, ensure_ascii=False)
-    return json.dumps(extraction.get(field, ""), ensure_ascii=False)
+        field = "extraction"
+    head, _, rest = field.partition(".")
+    if head in ("extraction", "overview", "method_steps"):
+        value = outputs.get(head)
+    else:
+        value, rest = outputs.get("extraction"), field
+    if value is None:
+        return _MISSING
+    for part in filter(None, rest.split(".")):
+        if not isinstance(value, dict) or part not in value:
+            return _MISSING
+        value = value[part]
+    return value
 
 
-def run_check(extraction: dict, check: dict) -> bool:
-    text = field_text(extraction, check["field"])
+def run_check(outputs: dict, check: dict) -> bool:
+    value = resolve(outputs, check["field"])
+    if value is _MISSING:
+        return False
+    if "empty" in check:
+        return (not value) == bool(check["empty"])
+    if "equals" in check:
+        return value == check["equals"]
+    text = json.dumps(value, ensure_ascii=False) if not isinstance(value, str) else value
     if "number" in check:
-        target = check["number"]
-        return any(math.isclose(n, target, rel_tol=1e-6) for n in numbers_in(text))
+        return any(math.isclose(n, check["number"], rel_tol=1e-6) for n in numbers_in(text))
     return any(re.search(p, text, re.I) for p in check["patterns"])
 
 
-def score_paper(paper: dict, record: dict | None) -> dict:
-    row = {"paper": paper["id"], "valid_json": False, "checks_passed": 0,
-           "checks_total": len(paper["checks"]), "missed": [],
-           "code_runs": None, "shapes_match": None, "loss_decreases": None,
-           "tokens": 0, "seconds": 0.0}
-    if not record:
+def diagram_ok(method_steps: dict | None) -> bool:
+    if not method_steps:
+        return False
+    steps = method_steps.get("steps") or []
+    ids = [s.get("id") for s in steps]
+    if len(steps) < 3 or len(set(ids)) != len(ids):
+        return False
+    known = set(ids)
+    if any(e[0] not in known or e[1] not in known for e in method_steps.get("edges") or []):
+        return False
+    try:
+        from p2c.tools.diagram import render_mermaid
+        mmd = render_mermaid(steps, [list(e) for e in method_steps.get("edges") or []],
+                             method_steps.get("groups") or {})
+    except Exception:
+        return False
+    return mmd.count("-->") >= len(steps) - 1
+
+
+_GLUED = re.compile(r"\b[a-z]{24,}\b")
+
+
+def glued_words(outputs: dict) -> list[str]:
+    """Words of 24+ lowercase letters: almost always PDF words run together."""
+    text = json.dumps({k: outputs.get(k) for k in ("extraction", "overview")}, ensure_ascii=False)
+    text = re.sub(r"https?://\S+", " ", text)
+    return sorted(set(_GLUED.findall(text)))
+
+
+# ---------- scoring ----------
+
+def load_outputs(run_dir: Path, paper: dict) -> dict | None:
+    f = run_dir / paper["id"] / "state.json"
+    return json.loads(f.read_text()) if f.exists() else None
+
+
+def score_paper(paper: dict, outputs: dict | None, judge: dict | None = None) -> dict:
+    row = {"paper": paper["id"], "group": paper["group"], "stress": paper.get("stress", []),
+           "valid": False, "facts_passed": 0, "facts_total": len(paper["checks"]), "critical_ok": False,
+           "route_ok": False, "experiments_ok": None, "diagram_ok": False, "clean_text": False,
+           "judge_pass": None, "judge_ratio": None, "judge_critical_failed": [],
+           "missed": [], "tokens": 0, "seconds": 0.0}
+    if not outputs:
         row["missed"] = ["<no output>"]
         return row
-    row["tokens"] = record.get("input_tokens", 0) + record.get("output_tokens", 0)
-    row["seconds"] = record.get("seconds", 0.0)
-    ext = record.get("extraction")
-    row["valid_json"] = bool(record.get("valid")) and ext is not None
-    if ext:
-        for c in paper["checks"]:
-            if run_check(ext, c):
-                row["checks_passed"] += 1
-            else:
-                row["missed"].append(c["desc"])
-    code = record.get("code") or {}
-    for k in ("code_runs", "shapes_match", "loss_decreases"):
-        row[k] = code.get(k)
+    steps = outputs.get("steps") or []
+    row["tokens"] = sum(s.get("input_tokens", 0) + s.get("output_tokens", 0) for s in steps)
+    row["seconds"] = round(sum(s.get("seconds", 0.0) for s in steps), 1)
+    row["valid"] = all(outputs.get(k) is not None for k in ("extraction", "overview", "method_steps"))
+
+    critical_missed = []
+    for c in paper["checks"]:
+        if run_check(outputs, c):
+            row["facts_passed"] += 1
+        else:
+            row["missed"].append(("CRITICAL " if c.get("critical") else "") + c["desc"])
+            if c.get("critical"):
+                critical_missed.append(c["desc"])
+    row["critical_ok"] = not critical_missed
+
+    exp, ext, ov = paper.get("expect", {}), outputs.get("extraction") or {}, outputs.get("overview") or {}
+    route_missed = []
+    if ext.get("paper_type") not in expected_types(paper):
+        route_missed.append(f"paper_type {ext.get('paper_type')!r}, expected {'/'.join(expected_types(paper))}")
+    if "implementable" in exp and ext.get("implementable") != exp["implementable"]:
+        route_missed.append(f"implementable {ext.get('implementable')}, expected {exp['implementable']}")
+    if exp.get("implementable") is False and outputs.get("code"):
+        route_missed.append("code written for a non-implementable paper")
+    row["route_ok"] = bool(ext) and not route_missed
+    row["missed"] += [f"route: {m}" for m in route_missed]
+
+    if "has_experiments" in exp:
+        row["experiments_ok"] = bool(ov) and ov.get("has_experiments") == exp["has_experiments"]
+        if not row["experiments_ok"]:
+            row["missed"].append(f"has_experiments {ov.get('has_experiments')}, expected {exp['has_experiments']}")
+
+    row["diagram_ok"] = diagram_ok(outputs.get("method_steps"))
+    if not row["diagram_ok"]:
+        row["missed"].append("diagram invalid or under 3 steps")
+    glued = glued_words(outputs)
+    row["clean_text"] = bool(ext) and not glued
+    if glued:
+        row["missed"].append("glued words: " + ", ".join(glued[:3]))
+
+    if judge:
+        reviews = [r for r in judge.values() if isinstance(r, dict) and "ratio" in r]
+        if reviews:
+            row["judge_pass"] = all(r["passed"] for r in reviews)
+            row["judge_ratio"] = round(sum(r["ratio"] for r in reviews) / len(reviews), 3)
+            row["judge_critical_failed"] = [f"{a}:{c}" for a, r in judge.items() if isinstance(r, dict)
+                                            for c in r.get("critical_failed", [])]
     return row
 
 
-def _pct(vals: list) -> str:
+def _rate(vals: list) -> str:
     vals = [v for v in vals if v is not None]
     return f"{100 * sum(map(bool, vals)) / len(vals):.0f}%" if vals else "n/a"
 
 
-def score_run(run_dir: Path, stage: str = "0") -> list[dict]:
-    papers = json.loads(EVALS.read_text())["papers"]
-    rows = []
-    for p in papers:
-        f = run_dir / f"{p['id']}.json"
-        rows.append(score_paper(p, json.loads(f.read_text()) if f.exists() else None))
-
-    passed = sum(r["checks_passed"] for r in rows)
-    total = sum(r["checks_total"] for r in rows)
-    summary = {
-        "valid_json": _pct([r["valid_json"] for r in rows]),
-        "extraction_acc": f"{100 * passed / total:.0f}%" if total else "n/a",
-        "code_runs": _pct([r["code_runs"] for r in rows]),
-        "shapes_match": _pct([r["shapes_match"] for r in rows]),
-        "loss_decreases": _pct([r["loss_decreases"] for r in rows]),
-        "avg_tokens": round(sum(r["tokens"] for r in rows) / len(rows)),
+def summarize(rows: list[dict]) -> dict:
+    passed, total = sum(r["facts_passed"] for r in rows), sum(r["facts_total"] for r in rows)
+    ratios = [r["judge_ratio"] for r in rows if r["judge_ratio"] is not None]
+    return {
+        "papers": len(rows),
+        "valid": _rate([r["valid"] for r in rows]),
+        "facts": f"{100 * passed / total:.0f}%" if total else "n/a",
+        "critical_ok": _rate([r["critical_ok"] for r in rows]),
+        "route": _rate([r["route_ok"] for r in rows]),
+        "experiments": _rate([r["experiments_ok"] for r in rows]),
+        "diagram": _rate([r["diagram_ok"] for r in rows]),
+        "clean_text": _rate([r["clean_text"] for r in rows]),
+        "judge_pass": _rate([r["judge_pass"] for r in rows]),
+        "judge_ratio": f"{100 * sum(ratios) / len(ratios):.0f}%" if ratios else "n/a",
+        "avg_tokens": round(sum(r["tokens"] for r in rows) / len(rows)) if rows else 0,
     }
 
-    lines = [f"# Eval results: {run_dir.name}", "",
-             "| Paper | Valid JSON | Extraction | Code runs | Shapes | Loss ↓ | Tokens | Missed |",
-             "|---|---|---|---|---|---|---|---|"]
-    fmt = lambda v: "n/a" if v is None else ("yes" if v else "no")
-    for r in rows:
-        lines.append(f"| {r['paper']} | {fmt(r['valid_json'])} | {r['checks_passed']}/{r['checks_total']} | "
-                     f"{fmt(r['code_runs'])} | {fmt(r['shapes_match'])} | {fmt(r['loss_decreases'])} | "
-                     f"{r['tokens']} | {'; '.join(r['missed'])} |")
-    lines += ["", "**Summary:** " + ", ".join(f"{k} = {v}" for k, v in summary.items())]
-    report = "\n".join(lines)
-    (run_dir / "results.md").write_text(report + "\n")
-    print(report)
 
+def breakdown(rows: list[dict]) -> dict[str, dict]:
+    """Summary per group, per stress tag and overall."""
+    out: dict[str, dict] = {}
+    for g in dict.fromkeys(r["group"] for r in rows):
+        out[g] = summarize([r for r in rows if r["group"] == g])
+    for tag in STRESS_TAGS:
+        tagged = [r for r in rows if tag in r["stress"]]
+        if tagged:
+            out[f"tag:{tag}"] = summarize(tagged)
+    out["all"] = summarize(rows)
+    return out
+
+
+def _fmt(v) -> str:
+    return "n/a" if v is None else ("yes" if v is True else "no" if v is False else str(v))
+
+
+def report(run_name: str, rows: list[dict], parts: dict[str, dict]) -> str:
+    lines = [f"# Eval results: {run_name}", "",
+             "| Paper | Group | Valid | Facts | Critical | Route | Experiments | Diagram | Clean text | "
+             "Judge | Tokens | Missed |",
+             "|---|---|---|---|---|---|---|---|---|---|---|---|"]
+    for r in rows:
+        judge = "n/a" if r["judge_pass"] is None else f"{_fmt(r['judge_pass'])} ({r['judge_ratio']:.0%})"
+        lines.append(f"| {r['paper']} | {r['group']} | {_fmt(r['valid'])} | {r['facts_passed']}/{r['facts_total']} | "
+                     f"{_fmt(r['critical_ok'])} | {_fmt(r['route_ok'])} | {_fmt(r['experiments_ok'])} | "
+                     f"{_fmt(r['diagram_ok'])} | {_fmt(r['clean_text'])} | {judge} | {r['tokens']} | "
+                     f"{'; '.join(r['missed'] + r['judge_critical_failed'])} |")
+    keys = list(next(iter(parts.values())).keys())
+    lines += ["", "## Summary", "", "| Slice | " + " | ".join(keys) + " |", "|---" * (len(keys) + 1) + "|"]
+    for name, s in parts.items():
+        lines.append(f"| {name} | " + " | ".join(str(s[k]) for k in keys) + " |")
+    return "\n".join(lines)
+
+
+def score_run(run_dir: Path, papers: list[dict] | None = None, stage: str = "", log: bool = True) -> list[dict]:
+    run_dir = Path(run_dir)
     meta = json.loads((run_dir / "run.json").read_text()) if (run_dir / "run.json").exists() else {}
-    new = not LOG.exists()
-    with LOG.open("a", newline="") as fh:
-        w = csv.writer(fh)
-        if new:
-            w.writerow(["time", "run", "stage", "provider", "model", *summary.keys()])
-        w.writerow([datetime.now().isoformat(timespec="seconds"), run_dir.name, meta.get("stage", stage),
-                    meta.get("provider", ""), meta.get("model", ""), *summary.values()])
+    if papers is None:
+        papers = load_papers(only=meta.get("papers"))
+    rows = []
+    for p in papers:
+        jf = run_dir / p["id"] / "judge.json"
+        rows.append(score_paper(p, load_outputs(run_dir, p), json.loads(jf.read_text()) if jf.exists() else None))
+    parts = breakdown(rows)
+    text = report(run_dir.name, rows, parts)
+    (run_dir / "results.md").write_text(text + "\n")
+    print(text)
+    if log:
+        new = not LOG.exists()
+        with LOG.open("a", newline="") as fh:
+            w = csv.writer(fh)
+            keys = list(parts["all"].keys())
+            if new:
+                w.writerow(["time", "run", "stage", "provider", "model", "judge_model", "slice", *keys])
+            now = datetime.now().isoformat(timespec="seconds")
+            for name, s in parts.items():
+                w.writerow([now, run_dir.name, meta.get("stage", stage), meta.get("provider", ""),
+                            meta.get("model", ""), meta.get("judge_model", ""), name, *s.values()])
     return rows
 
 

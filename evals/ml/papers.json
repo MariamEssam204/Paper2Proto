@@ -1,0 +1,535 @@
+{
+ "group": "ml",
+ "papers": [
+  {
+   "id": "resnet",
+   "name": "Deep Residual Learning for Image Recognition",
+   "arxiv": "1512.03385",
+   "field": "ml",
+   "stress": [
+    "two_column",
+    "tables"
+   ],
+   "expect": {
+    "paper_type": "ml",
+    "implementable": true,
+    "has_experiments": true
+   },
+   "quick": true,
+   "checks": [
+    {
+     "field": "method",
+     "desc": "residual learning",
+     "patterns": [
+      "residual"
+     ],
+     "critical": true
+    },
+    {
+     "field": "equations",
+     "desc": "y = F(x, {W_i}) + x",
+     "patterns": [
+      "F\\s*\\(\\s*x",
+      "\\+\\s*x"
+     ]
+    },
+    {
+     "field": "architecture",
+     "desc": "identity shortcut connections",
+     "patterns": [
+      "shortcut",
+      "skip connection",
+      "identity"
+     ],
+     "critical": true
+    },
+    {
+     "field": "architecture",
+     "desc": "bottleneck block 1x1-3x3-1x1",
+     "patterns": [
+      "bottleneck"
+     ]
+    },
+    {
+     "field": "architecture",
+     "desc": "batch norm after each conv",
+     "patterns": [
+      "batch ?norm",
+      "\\bBN\\b"
+     ]
+    },
+    {
+     "field": "loss_or_metric",
+     "desc": "cross-entropy / softmax",
+     "patterns": [
+      "cross.?entropy",
+      "softmax"
+     ]
+    },
+    {
+     "field": "hyperparams",
+     "desc": "SGD",
+     "patterns": [
+      "\\bSGD\\b",
+      "stochastic gradient"
+     ]
+    },
+    {
+     "field": "hyperparams",
+     "desc": "lr 0.1",
+     "number": 0.1
+    },
+    {
+     "field": "hyperparams",
+     "desc": "momentum 0.9",
+     "number": 0.9
+    },
+    {
+     "field": "hyperparams",
+     "desc": "weight decay 1e-4",
+     "number": 0.0001
+    },
+    {
+     "field": "hyperparams",
+     "desc": "batch size 256",
+     "number": 256
+    },
+    {
+     "field": "any",
+     "desc": "152 layers",
+     "number": 152
+    },
+    {
+     "field": "guidelines",
+     "desc": "same feature map size -> same filters; halved size -> doubled filters",
+     "patterns": [
+      "doubl",
+      "halv",
+      "same number of filters"
+     ]
+    },
+    {
+     "field": "overview.results_claimed",
+     "desc": "3.57% top-5 error (ensemble, ImageNet test)",
+     "number": 3.57
+    }
+   ],
+   "judge_notes": "Residual blocks y=F(x)+x with identity shortcuts; projection shortcuts when dimensions change. ImageNet: SGD, lr 0.1 divided by 10 on plateaus, momentum 0.9, weight decay 0.0001, batch 256, no dropout. Rule: same output size -> same filters; size halved -> filters doubled. 152-layer net, 3.57% top-5 test error (ensemble), 1st in ILSVRC 2015. CIFAR-10 experiments up to 110 and 1202 layers."
+  },
+  {
+   "id": "transformer",
+   "name": "Attention Is All You Need",
+   "arxiv": "1706.03762",
+   "field": "ml",
+   "stress": [
+    "equations",
+    "tables"
+   ],
+   "expect": {
+    "paper_type": "ml",
+    "implementable": true,
+    "has_experiments": true
+   },
+   "checks": [
+    {
+     "field": "method",
+     "desc": "attention only, no recurrence or convolution",
+     "patterns": [
+      "attention"
+     ],
+     "critical": true
+    },
+    {
+     "field": "architecture",
+     "desc": "multi-head attention",
+     "patterns": [
+      "multi.?head"
+     ],
+     "critical": true
+    },
+    {
+     "field": "equations",
+     "desc": "scaled dot-product attention softmax(QK^T/sqrt(d_k))V",
+     "patterns": [
+      "softmax",
+      "sqrt|√"
+     ]
+    },
+    {
+     "field": "equations",
+     "desc": "sinusoidal positional encoding",
+     "patterns": [
+      "sin",
+      "10000"
+     ]
+    },
+    {
+     "field": "architecture",
+     "desc": "positional encoding",
+     "patterns": [
+      "positional",
+      "sinusoid"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "d_model 512",
+     "number": 512
+    },
+    {
+     "field": "any",
+     "desc": "d_ff 2048",
+     "number": 2048
+    },
+    {
+     "field": "any",
+     "desc": "8 heads",
+     "number": 8
+    },
+    {
+     "field": "any",
+     "desc": "N=6 layers",
+     "number": 6
+    },
+    {
+     "field": "hyperparams",
+     "desc": "Adam beta2 0.98",
+     "number": 0.98
+    },
+    {
+     "field": "hyperparams",
+     "desc": "warmup 4000 steps",
+     "number": 4000
+    },
+    {
+     "field": "hyperparams",
+     "desc": "label smoothing 0.1",
+     "patterns": [
+      "label smoothing"
+     ]
+    },
+    {
+     "field": "overview.results_claimed",
+     "desc": "28.4 BLEU on WMT 2014 En-De",
+     "number": 28.4
+    }
+   ],
+   "judge_notes": "Encoder-decoder of N=6 layers each, d_model=512, d_ff=2048, h=8 heads, d_k=d_v=64. Attention(Q,K,V)=softmax(QK^T/sqrt(d_k))V. Sinusoidal positional encodings. Adam beta1=0.9 beta2=0.98 eps=1e-9, lrate = d_model^-0.5 * min(step^-0.5, step*warmup^-1.5), warmup 4000; dropout 0.1, label smoothing 0.1. Big model: 28.4 BLEU WMT14 En-De, 41.8 BLEU En-Fr."
+  },
+  {
+   "id": "unet",
+   "name": "U-Net: Convolutional Networks for Biomedical Image Segmentation",
+   "arxiv": "1505.04597",
+   "field": "ml",
+   "stress": [
+    "equations",
+    "worked_numbers"
+   ],
+   "expect": {
+    "paper_type": "ml",
+    "implementable": true,
+    "has_experiments": true
+   },
+   "checks": [
+    {
+     "field": "architecture",
+     "desc": "contracting path",
+     "patterns": [
+      "contracting",
+      "encoder"
+     ],
+     "critical": true
+    },
+    {
+     "field": "architecture",
+     "desc": "expansive path",
+     "patterns": [
+      "expan",
+      "decoder"
+     ]
+    },
+    {
+     "field": "architecture",
+     "desc": "skip connections by concatenation",
+     "patterns": [
+      "concat"
+     ],
+     "critical": true
+    },
+    {
+     "field": "architecture",
+     "desc": "3x3 convolutions",
+     "patterns": [
+      "3\\s*[x×]\\s*3"
+     ]
+    },
+    {
+     "field": "architecture",
+     "desc": "2x2 max pooling / up-conv",
+     "patterns": [
+      "2\\s*[x×]\\s*2"
+     ]
+    },
+    {
+     "field": "loss_or_metric",
+     "desc": "pixel-wise softmax + cross-entropy",
+     "patterns": [
+      "cross.?entropy",
+      "softmax"
+     ]
+    },
+    {
+     "field": "loss_or_metric",
+     "desc": "weight map for border pixels",
+     "patterns": [
+      "weight map",
+      "weight(ed|ing)",
+      "w\\(x\\)"
+     ]
+    },
+    {
+     "field": "hyperparams",
+     "desc": "momentum 0.99",
+     "number": 0.99
+    },
+    {
+     "field": "any",
+     "desc": "w0 = 10",
+     "number": 10
+    },
+    {
+     "field": "any",
+     "desc": "sigma about 5 pixels",
+     "number": 5
+    },
+    {
+     "field": "any",
+     "desc": "23 conv layers",
+     "number": 23
+    },
+    {
+     "field": "any",
+     "desc": "572x572 input tile",
+     "number": 572
+    }
+   ],
+   "judge_notes": "Contracting path of 3x3 convs + ReLU + 2x2 max-pool (stride 2), channels doubled each step; expansive path with 2x2 up-convs and concatenation with cropped features; final 1x1 conv; 23 conv layers. Input tile 572x572, output 388x388 (unpadded convs). Pixel-wise softmax + cross-entropy with weight map w(x)=w_c(x)+w0*exp(-(d1+d2)^2/(2 sigma^2)), w0=10, sigma about 5 pixels. SGD momentum 0.99, batch of one image. Elastic deformation augmentation. ISBI 2012 EM: 30 training images 512x512."
+  },
+  {
+   "id": "vae",
+   "name": "Auto-Encoding Variational Bayes",
+   "arxiv": "1312.6114",
+   "field": "ml",
+   "stress": [
+    "equations"
+   ],
+   "expect": {
+    "paper_type": "ml",
+    "implementable": true,
+    "has_experiments": true
+   },
+   "quick": true,
+   "checks": [
+    {
+     "field": "architecture",
+     "desc": "encoder q(z|x)",
+     "patterns": [
+      "encoder",
+      "recognition",
+      "q\\s*\\(?.?z"
+     ],
+     "critical": true
+    },
+    {
+     "field": "architecture",
+     "desc": "decoder p(x|z)",
+     "patterns": [
+      "decoder",
+      "generative",
+      "p\\s*\\(?.?x"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "reparameterization trick",
+     "patterns": [
+      "reparam"
+     ],
+     "critical": true
+    },
+    {
+     "field": "equations",
+     "desc": "z = mu + sigma * epsilon",
+     "patterns": [
+      "(μ|mu)\\s*\\+\\s*(σ|sigma)",
+      "epsilon|ε"
+     ]
+    },
+    {
+     "field": "loss_or_metric",
+     "desc": "ELBO / variational lower bound",
+     "patterns": [
+      "lower bound",
+      "elbo"
+     ],
+     "critical": true
+    },
+    {
+     "field": "loss_or_metric",
+     "desc": "KL divergence term",
+     "patterns": [
+      "\\bKL\\b",
+      "kullback"
+     ]
+    },
+    {
+     "field": "loss_or_metric",
+     "desc": "reconstruction term",
+     "patterns": [
+      "reconstruct",
+      "log.?likelihood",
+      "log p"
+     ]
+    },
+    {
+     "field": "equations",
+     "desc": "closed-form Gaussian KL: 1/2 sum(1 + log sigma^2 - mu^2 - sigma^2)",
+     "patterns": [
+      "1\\s*\\+\\s*log",
+      "log\\s*\\(?\\s*(σ|sigma)"
+     ]
+    },
+    {
+     "field": "hyperparams",
+     "desc": "minibatch size 100",
+     "number": 100
+    },
+    {
+     "field": "hyperparams",
+     "desc": "Adagrad",
+     "patterns": [
+      "adagrad"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "500 hidden units (MNIST)",
+     "number": 500
+    }
+   ],
+   "judge_notes": "SGVB estimator and AEVB algorithm. Encoder q_phi(z|x) Gaussian with mean and diagonal variance from an MLP; reparameterization z = mu + sigma * eps, eps ~ N(0, I). Lower bound = -KL(q(z|x)||p(z)) + E[log p(x|z)]; Gaussian KL in closed form 1/2 sum(1 + log sigma^2 - mu^2 - sigma^2). Minibatch M=100, L=1 sample, Adagrad with step sizes from {0.01, 0.02, 0.1}; 500 hidden units for MNIST, 200 for Frey Face."
+  },
+  {
+   "id": "dcgan",
+   "name": "Unsupervised Representation Learning with Deep Convolutional GANs",
+   "arxiv": "1511.06434",
+   "field": "ml",
+   "stress": [
+    "worked_numbers"
+   ],
+   "expect": {
+    "paper_type": "ml",
+    "implementable": true,
+    "has_experiments": true
+   },
+   "checks": [
+    {
+     "field": "architecture",
+     "desc": "generator",
+     "patterns": [
+      "generator"
+     ],
+     "critical": true
+    },
+    {
+     "field": "architecture",
+     "desc": "discriminator",
+     "patterns": [
+      "discriminator"
+     ],
+     "critical": true
+    },
+    {
+     "field": "architecture",
+     "desc": "strided / fractionally-strided convs, no pooling",
+     "patterns": [
+      "strided",
+      "transpos"
+     ]
+    },
+    {
+     "field": "architecture",
+     "desc": "Tanh output in generator",
+     "patterns": [
+      "tanh"
+     ]
+    },
+    {
+     "field": "architecture",
+     "desc": "LeakyReLU in discriminator",
+     "patterns": [
+      "leaky"
+     ]
+    },
+    {
+     "field": "loss_or_metric",
+     "desc": "adversarial loss",
+     "patterns": [
+      "adversarial",
+      "minimax",
+      "binary cross",
+      "\\bGAN\\b",
+      "log ?D"
+     ]
+    },
+    {
+     "field": "hyperparams",
+     "desc": "Adam lr 0.0002",
+     "number": 0.0002
+    },
+    {
+     "field": "hyperparams",
+     "desc": "beta1 0.5",
+     "number": 0.5
+    },
+    {
+     "field": "hyperparams",
+     "desc": "batch size 128",
+     "number": 128
+    },
+    {
+     "field": "any",
+     "desc": "LeakyReLU slope 0.2",
+     "number": 0.2
+    },
+    {
+     "field": "any",
+     "desc": "weights init N(0, 0.02)",
+     "number": 0.02
+    },
+    {
+     "field": "guidelines",
+     "desc": "replace pooling with strided convolutions",
+     "patterns": [
+      "pool"
+     ]
+    },
+    {
+     "field": "guidelines",
+     "desc": "batch norm in generator and discriminator",
+     "patterns": [
+      "batch ?norm"
+     ]
+    },
+    {
+     "field": "guidelines",
+     "desc": "remove fully connected hidden layers",
+     "patterns": [
+      "fully.?connected"
+     ]
+    }
+   ],
+   "judge_notes": "Architecture guidelines: replace pooling with strided convs (D) and fractional-strided convs (G); batchnorm in both G and D (not G output or D input); remove fully connected hidden layers; ReLU in G except Tanh output; LeakyReLU in D. Images scaled to [-1, 1]; batch 128; weights N(0, 0.02); LeakyReLU slope 0.2; Adam lr 0.0002, beta1 0.5. Data: LSUN bedrooms, Imagenet-1k, faces. Not a reproduction target: report claims only."
+  }
+ ]
+}

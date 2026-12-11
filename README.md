@@ -36,8 +36,8 @@ CPU in about 10 minutes, so large models are scaled down.
 ## Status
 Early stage. Stage 0 is built: for any paper it writes the extraction, a one-page overview,
 the method as a Mermaid diagram, and a report. An early prototype preview (`--implement`)
-writes, runs and fixes code on toy data. Only offline tests have run so far; it has not yet
-been evaluated on real papers. See the [roadmap](#roadmap).
+writes, runs and fixes code on toy data. Stage 1 adds the eval harness (28 papers with answer
+keys, automatic checks, an LLM judge with rubrics); the first baseline on real papers is next. See the [roadmap](#roadmap).
 
 ## Quick start
 ```bash
@@ -47,7 +47,7 @@ cp .env.example .env               # set P2C_PROVIDER and a free API key, then e
 pytest                             # offline tests, no key needed
 p2c run 1512.03385                 # overview, method diagram, report
 p2c run my_paper.pdf --implement   # plus the early prototype preview
-p2c eval                           # score the Reader on the eval papers
+p2c eval --quick                   # agent on 9 eval papers, scored (see evals/README.md)
 ```
 Each run writes `runs/<paper_id>/`: `report.md`, `overview.md`, `method.md` (with the
 diagram), `method.mmd`, `extraction.json` and `state.json`. Re-running a paper skips the
@@ -85,7 +85,7 @@ p2c/
   prompts/         <agent>.md, with <domain>/<agent>.md overrides
   rubrics/         pass/fail checklists per output (Stage 2)
   templates/       report templates
-evals/<category>/  test papers with answer keys, scored per field
+evals/<group>/     28 test papers with answer keys, scored per field and failure type (evals/README.md)
 tests/             offline tests (no network)
 ```
 Adding a field, prototype backend, tool, model or eval category means adding files, not
@@ -95,7 +95,7 @@ editing the core.
 | Stage | Adds |
 |---|---|
 | 0 | Method extraction, overview, step diagram, report |
-| 1 | Evaluation on 20 papers across 4 fields |
+| 1 | Evaluation on 20 papers across 4 fields, plus 8 stress papers |
 | 2 | A critic that checks each output against the paper |
 | 3 | Tools: paper search, further reading, dataset finding |
 | 4 | Prototype loop: write code, run, fix from errors |

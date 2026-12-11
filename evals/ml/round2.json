@@ -1,0 +1,271 @@
+{
+ "group": "ml",
+ "note": "Round 2 papers (not loaded yet). Move into papers.json when round 2 starts.",
+ "papers": [
+  {
+   "id": "vit",
+   "name": "An Image is Worth 16x16 Words (ViT)",
+   "arxiv": "2010.11929",
+   "checks": [
+    {
+     "field": "architecture",
+     "desc": "split image into patches",
+     "patterns": [
+      "patch"
+     ]
+    },
+    {
+     "field": "architecture",
+     "desc": "linear patch embedding",
+     "patterns": [
+      "linear",
+      "projection",
+      "embedding"
+     ]
+    },
+    {
+     "field": "architecture",
+     "desc": "class token",
+     "patterns": [
+      "class token",
+      "\\[class\\]",
+      "cls"
+     ]
+    },
+    {
+     "field": "architecture",
+     "desc": "position embeddings",
+     "patterns": [
+      "position"
+     ]
+    },
+    {
+     "field": "architecture",
+     "desc": "Transformer encoder",
+     "patterns": [
+      "transformer encoder",
+      "encoder"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "patch size 16",
+     "number": 16
+    },
+    {
+     "field": "hyperparams",
+     "desc": "Adam",
+     "patterns": [
+      "adam"
+     ]
+    },
+    {
+     "field": "hyperparams",
+     "desc": "batch size 4096",
+     "number": 4096
+    },
+    {
+     "field": "hyperparams",
+     "desc": "weight decay 0.1",
+     "number": 0.1
+    }
+   ],
+   "field": "ml",
+   "stress": [],
+   "expect": {
+    "paper_type": "ml",
+    "implementable": true
+   }
+  },
+  {
+   "id": "batchnorm",
+   "name": "Batch Normalization",
+   "arxiv": "1502.03167",
+   "checks": [
+    {
+     "field": "method",
+     "desc": "internal covariate shift",
+     "patterns": [
+      "covariate shift"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "normalize with mini-batch mean and variance",
+     "patterns": [
+      "mini.?batch (mean|statistic)",
+      "mean and variance"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "learned scale gamma and shift beta",
+     "patterns": [
+      "gamma|γ",
+      "scale"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "shift beta",
+     "patterns": [
+      "beta|β",
+      "shift"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "epsilon for numerical stability",
+     "patterns": [
+      "epsilon|ε|eps"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "population / moving-average statistics at inference",
+     "patterns": [
+      "population",
+      "moving average",
+      "running",
+      "inference"
+     ]
+    }
+   ],
+   "field": "ml",
+   "stress": [],
+   "expect": {
+    "paper_type": "ml",
+    "implementable": true
+   }
+  },
+  {
+   "id": "dropout",
+   "name": "Improving neural networks by preventing co-adaptation of feature detectors",
+   "arxiv": "1207.0580",
+   "checks": [
+    {
+     "field": "method",
+     "desc": "randomly omit hidden units",
+     "patterns": [
+      "omit",
+      "drop",
+      "random"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "hidden dropout 0.5",
+     "number": 0.5
+    },
+    {
+     "field": "any",
+     "desc": "input dropout 20%",
+     "patterns": [
+      "20 ?%",
+      "0\\.2\\b"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "halve / scale weights at test time",
+     "patterns": [
+      "halv",
+      "scale",
+      "mean network"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "max-norm constraint on incoming weights",
+     "patterns": [
+      "max.?norm",
+      "upper bound",
+      "L2 norm",
+      "constrain"
+     ]
+    }
+   ],
+   "field": "ml",
+   "stress": [],
+   "expect": {
+    "paper_type": "ml",
+    "implementable": true
+   }
+  },
+  {
+   "id": "yolov1",
+   "name": "You Only Look Once: Unified, Real-Time Object Detection",
+   "arxiv": "1506.02640",
+   "checks": [
+    {
+     "field": "any",
+     "desc": "S=7 grid",
+     "patterns": [
+      "7\\s*[x×]\\s*7",
+      "S\\s*=\\s*7"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "output 7x7x30",
+     "patterns": [
+      "7\\s*[x×]\\s*7\\s*[x×]\\s*30",
+      "30"
+     ]
+    },
+    {
+     "field": "architecture",
+     "desc": "24 conv layers + 2 FC",
+     "number": 24
+    },
+    {
+     "field": "architecture",
+     "desc": "leaky ReLU",
+     "patterns": [
+      "leaky"
+     ]
+    },
+    {
+     "field": "loss_or_metric",
+     "desc": "sum-squared error",
+     "patterns": [
+      "sum.?squared",
+      "squared error",
+      "mse"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "lambda_coord 5",
+     "number": 5
+    },
+    {
+     "field": "any",
+     "desc": "lambda_noobj 0.5",
+     "number": 0.5
+    },
+    {
+     "field": "any",
+     "desc": "448x448 input",
+     "number": 448
+    },
+    {
+     "field": "hyperparams",
+     "desc": "weight decay 0.0005",
+     "number": 0.0005
+    },
+    {
+     "field": "hyperparams",
+     "desc": "batch size 64",
+     "number": 64
+    }
+   ],
+   "field": "ml",
+   "stress": [],
+   "expect": {
+    "paper_type": "ml",
+    "implementable": true
+   }
+  }
+ ]
+}

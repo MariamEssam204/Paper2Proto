@@ -33,8 +33,8 @@ py-modules = ["cli"]
 include = ["p2c*", "evals*"]
 
 [tool.setuptools.package-data]
-p2c = ["prompts/*.md", "prompts/*/*.md", "domains/*.yaml", "templates/*.j2", "rubrics/*"]
-evals = ["*.json"]
+p2c = ["prompts/*.md", "prompts/*/*.md", "domains/*.yaml", "templates/*.j2", "rubrics/*.yaml", "rubrics/*/*.yaml"]
+evals = ["*/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

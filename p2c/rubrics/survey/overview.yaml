@@ -1,0 +1,28 @@
+# Survey override: a survey has no single method or experiment of its own.
+pass_ratio: 0.8
+checks:
+  - id: scope_correct
+    critical: true
+    question: Does "problem" state the field and scope the survey covers, as the survey states it?
+  - id: organization_correct
+    critical: true
+    question: Does "core_idea" describe how the survey organizes the field (its taxonomy)?
+  - id: results_are_results
+    critical: true
+    question: >-
+      Does "results_claimed" hold only experiments or measurements the survey itself reports, with
+      exact numbers? (Must be empty if it reports none; summaries of other papers are not results.)
+  - id: has_experiments_correct
+    critical: true
+    question: Is "has_experiments" true only if the survey runs its own experiments, simulations or measurements?
+  - id: wording_kept
+    critical: true
+    question: Are all claims stated no more strongly or generally than the survey states them?
+  - id: contributions_match
+    question: Do the contributions match what the survey says it offers?
+  - id: open_problems
+    question: Are the open problems or future directions the survey lists mentioned (in limitations or contributions)?
+  - id: plain_language
+    question: Could a researcher new to the field follow it, with uncommon terms defined?
+  - id: sources_given
+    question: Does "sources" point to sections for the main fields?

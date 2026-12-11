@@ -1,0 +1,371 @@
+{
+ "group": "signal_processing",
+ "papers": [
+  {
+   "id": "robust_uncertainty",
+   "name": "Robust Uncertainty Principles: Exact Signal Reconstruction from Highly Incomplete Frequency Information",
+   "arxiv": "math/0409186",
+   "field": "signal_processing",
+   "stress": [
+    "equations"
+   ],
+   "expect": {
+    "paper_type": "signal_processing",
+    "implementable": true
+   },
+   "quick": true,
+   "checks": [
+    {
+     "field": "method",
+     "desc": "recover sparse signal from partial Fourier samples",
+     "patterns": [
+      "fourier"
+     ],
+     "critical": true
+    },
+    {
+     "field": "any",
+     "desc": "l1 minimization / total variation",
+     "patterns": [
+      "ℓ\\s*1|l1|ℓ1|l_1|ell.?1|total variation|\\bTV\\b"
+     ],
+     "critical": true
+    },
+    {
+     "field": "any",
+     "desc": "signal is sparse (few spikes)",
+     "patterns": [
+      "sparse",
+      "spike"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "number of samples ~ |T| log N",
+     "patterns": [
+      "log\\s*N",
+      "log\\s*\\(?\\s*N"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "Shepp-Logan phantom experiment",
+     "patterns": [
+      "shepp",
+      "logan",
+      "phantom"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "22 radial lines",
+     "number": 22
+    },
+    {
+     "field": "any",
+     "desc": "exact recovery with high probability",
+     "patterns": [
+      "exact",
+      "overwhelming",
+      "high probability"
+     ]
+    }
+   ],
+   "judge_notes": "Recover a signal f of length N with |T| spikes from Fourier coefficients on a random set Omega by l1 minimization (total-variation minimization for piecewise-constant images). Exact recovery with overwhelming probability when |Omega| >= C * |T| * log N. Numerical example: Shepp-Logan phantom reconstructed exactly from Fourier samples on 22 radial lines. Theory paper with numerical experiments."
+  },
+  {
+   "id": "robust_pca",
+   "name": "Robust Principal Component Analysis?",
+   "arxiv": "0912.3599",
+   "field": "signal_processing",
+   "stress": [
+    "equations"
+   ],
+   "expect": {
+    "paper_type": "signal_processing",
+    "implementable": true
+   },
+   "checks": [
+    {
+     "field": "method",
+     "desc": "low-rank plus sparse decomposition",
+     "patterns": [
+      "low.?rank"
+     ],
+     "critical": true
+    },
+    {
+     "field": "any",
+     "desc": "sparse component",
+     "patterns": [
+      "sparse"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "nuclear norm",
+     "patterns": [
+      "nuclear",
+      "\\|\\|\\s*L\\s*\\|\\|\\s*\\*"
+     ],
+     "critical": true
+    },
+    {
+     "field": "any",
+     "desc": "Principal Component Pursuit",
+     "patterns": [
+      "principal component pursuit",
+      "\\bPCP\\b"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "lambda = 1/sqrt(max(n1, n2))",
+     "patterns": [
+      "1\\s*/\\s*(√|sqrt)",
+      "max\\s*\\(\\s*n"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "augmented Lagrange multiplier / ADMM solver",
+     "patterns": [
+      "augmented lagrang",
+      "\\bALM\\b",
+      "ADMM",
+      "alternating direction"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "video surveillance background application",
+     "patterns": [
+      "background",
+      "surveillance",
+      "video"
+     ]
+    }
+   ],
+   "judge_notes": "M = L0 + S0. Principal Component Pursuit: minimize ||L||_* + lambda ||S||_1 subject to L + S = M, with lambda = 1/sqrt(max(n1, n2)). Exact recovery under incoherence and random sparsity. Solved with an augmented Lagrange multiplier (ALM/ADMM) algorithm with singular value thresholding and shrinkage. Applications: background modeling in surveillance video, removing shadows and specularities from face images."
+  },
+  {
+   "id": "wirtinger_flow",
+   "name": "Phase Retrieval via Wirtinger Flow: Theory and Algorithms",
+   "arxiv": "1407.1065",
+   "field": "signal_processing",
+   "stress": [
+    "equations",
+    "worked_numbers"
+   ],
+   "expect": {
+    "paper_type": "signal_processing",
+    "implementable": true
+   },
+   "quick": true,
+   "checks": [
+    {
+     "field": "method",
+     "desc": "phase retrieval from magnitude-only measurements",
+     "patterns": [
+      "phase retrieval"
+     ],
+     "critical": true
+    },
+    {
+     "field": "any",
+     "desc": "measurements y_r = |<a_r, x>|^2",
+     "patterns": [
+      "\\|\\s*<|\\|⟨|squared magnitude|intensit|magnitude"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "spectral initialization (leading eigenvector)",
+     "patterns": [
+      "spectral",
+      "eigenvector"
+     ],
+     "critical": true
+    },
+    {
+     "field": "any",
+     "desc": "gradient (Wirtinger derivative) descent",
+     "patterns": [
+      "wirtinger",
+      "gradient"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "tau0 = 330",
+     "number": 330
+    },
+    {
+     "field": "any",
+     "desc": "mu_max = 0.4",
+     "number": 0.4
+    },
+    {
+     "field": "any",
+     "desc": "m on the order of n log n measurements",
+     "patterns": [
+      "n\\s*log\\s*n"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "coded diffraction patterns",
+     "patterns": [
+      "coded diffraction",
+      "\\bCDP\\b"
+     ]
+    }
+   ],
+   "judge_notes": "Model y_r = |<a_r, x>|^2, r=1..m, x in C^n. Init z0 = leading eigenvector of (1/m) sum y_r a_r a_r^*, scaled by norm estimate (power method). Update z_{t+1} = z_t - (mu_{t+1}/||z0||^2) (1/m) sum (|a_r^* z_t|^2 - y_r) a_r a_r^* z_t. Step schedule mu_t = min(1 - exp(-t/tau0), mu_max), tau0 about 330, mu_max about 0.4. Exact recovery (up to global phase) with m >= c0 n log n Gaussian measurements; also coded diffraction patterns. Experiments on 1D signals and images."
+  },
+  {
+   "id": "graph_dsp",
+   "name": "Discrete Signal Processing on Graphs",
+   "arxiv": "1210.4752",
+   "field": "signal_processing",
+   "stress": [
+    "two_column",
+    "equations"
+   ],
+   "expect": {
+    "paper_type": "signal_processing",
+    "implementable": true
+   },
+   "checks": [
+    {
+     "field": "method",
+     "desc": "signal processing on graphs",
+     "patterns": [
+      "graph"
+     ],
+     "critical": true
+    },
+    {
+     "field": "any",
+     "desc": "graph shift = adjacency matrix",
+     "patterns": [
+      "adjacency"
+     ],
+     "critical": true
+    },
+    {
+     "field": "any",
+     "desc": "graph shift operator",
+     "patterns": [
+      "shift"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "filters are polynomials in the shift",
+     "patterns": [
+      "polynomial"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "graph Fourier transform via eigen / Jordan decomposition",
+     "patterns": [
+      "jordan",
+      "eigen"
+     ],
+     "critical": true
+    },
+    {
+     "field": "any",
+     "desc": "graph Fourier transform",
+     "patterns": [
+      "fourier"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "shift-invariant filters",
+     "patterns": [
+      "shift.?invariant",
+      "linear shift"
+     ]
+    }
+   ],
+   "judge_notes": "DSP_G framework: graph shift is the weighted adjacency matrix A; linear shift-invariant filters are polynomials h(A) = sum h_l A^l; graph Fourier transform from the Jordan (eigen) decomposition A = V J V^-1, F = V^-1; frequency response, impulse response, convolution defined on graphs. Applications include linear prediction / compression of sensor (temperature) data and other graph signals."
+  },
+  {
+   "id": "atomic_norm",
+   "name": "Atomic Norm Denoising with Applications to Line Spectral Estimation",
+   "arxiv": "1204.0562",
+   "field": "signal_processing",
+   "stress": [
+    "equations"
+   ],
+   "expect": {
+    "paper_type": "signal_processing",
+    "implementable": true
+   },
+   "checks": [
+    {
+     "field": "method",
+     "desc": "atomic norm denoising",
+     "patterns": [
+      "atomic norm"
+     ],
+     "critical": true
+    },
+    {
+     "field": "any",
+     "desc": "atomic soft thresholding (AST)",
+     "patterns": [
+      "soft threshold",
+      "\\bAST\\b"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "semidefinite program",
+     "patterns": [
+      "semidefinite",
+      "\\bSDP\\b"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "Toeplitz matrix",
+     "patterns": [
+      "toeplitz"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "line spectral estimation / frequencies",
+     "patterns": [
+      "line spectral",
+      "frequenc"
+     ],
+     "critical": true
+    },
+    {
+     "field": "any",
+     "desc": "compared with MUSIC / Cadzow / matching pursuit",
+     "patterns": [
+      "music",
+      "cadzow",
+      "matching pursuit"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "regularizer tau ~ sigma sqrt(n log n)",
+     "patterns": [
+      "log\\s*\\(?\\s*n",
+      "sqrt|√"
+     ]
+    }
+   ],
+   "judge_notes": "Denoise a sum of complex sinusoids by atomic norm soft thresholding: minimize 1/2||x - y||^2 + tau ||x||_A. For line spectra the atomic norm is an SDP with a Toeplitz matrix; frequencies recovered from the dual polynomial. tau chosen around sigma*sqrt(n log n). Solved with ADMM; compared to MUSIC, Cadzow and matching pursuit / Lasso on a grid. Experiments on synthetic line spectra."
+  }
+ ]
+}

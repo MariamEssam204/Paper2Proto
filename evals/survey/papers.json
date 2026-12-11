@@ -1,0 +1,304 @@
+{
+ "group": "survey",
+ "papers": [
+  {
+   "id": "llm_survey",
+   "name": "A Survey of Large Language Models",
+   "arxiv": "2303.18223",
+   "field": "ml",
+   "stress": [
+    "tutorial",
+    "tables"
+   ],
+   "expect": {
+    "paper_type": "survey",
+    "implementable": false
+   },
+   "checks": [
+    {
+     "field": "domain_fields",
+     "desc": "taxonomy: pre-training, adaptation, utilization, evaluation",
+     "patterns": [
+      "pre.?train"
+     ],
+     "critical": true
+    },
+    {
+     "field": "any",
+     "desc": "instruction tuning / alignment",
+     "patterns": [
+      "instruction tuning",
+      "alignment",
+      "RLHF"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "in-context learning / chain-of-thought",
+     "patterns": [
+      "in.?context",
+      "chain.?of.?thought"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "scaling laws",
+     "patterns": [
+      "scaling law"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "emergent abilities",
+     "patterns": [
+      "emergent"
+     ]
+    }
+   ],
+   "judge_notes": "Survey organized around pre-training, adaptation tuning (instruction tuning, alignment tuning/RLHF), utilization (in-context learning, chain-of-thought, planning) and capacity evaluation; covers scaling laws (KM, Chinchilla), emergent abilities, resources (models, corpora, libraries) and open directions. Large tables of models and datasets. Not implementable: many methods."
+  },
+  {
+   "id": "algorithm_unrolling",
+   "name": "Algorithm Unrolling: Interpretable, Efficient Deep Learning for Signal and Image Processing",
+   "arxiv": "1912.10557",
+   "field": "signal_processing",
+   "stress": [
+    "tutorial",
+    "equations",
+    "two_column"
+   ],
+   "expect": {
+    "paper_type": "survey",
+    "implementable": false
+   },
+   "quick": true,
+   "checks": [
+    {
+     "field": "method",
+     "desc": "unroll iterative algorithms into network layers",
+     "patterns": [
+      "unroll"
+     ],
+     "critical": true
+    },
+    {
+     "field": "any",
+     "desc": "LISTA from ISTA (Gregor and LeCun)",
+     "patterns": [
+      "LISTA",
+      "ISTA"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "interpretability",
+     "patterns": [
+      "interpretab"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "fewer parameters / efficient / less training data",
+     "patterns": [
+      "parameter",
+      "efficien",
+      "training data"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "applications in imaging / signal processing",
+     "patterns": [
+      "imag",
+      "deblur",
+      "super.?resolution",
+      "tomograph"
+     ]
+    }
+   ],
+   "judge_notes": "Survey/tutorial (IEEE SPM): map iterations of an algorithm (e.g. ISTA for sparse coding) to network layers and learn the parameters (LISTA, Gregor & LeCun). Benefits: interpretability, fewer parameters, less training data. Reviews applications (super-resolution, deblurring, tomography, etc.) and open problems. Contains algorithms but the agent must not try to implement it as one method."
+  },
+  {
+   "id": "gsp_overview",
+   "name": "Graph Signal Processing: Overview, Challenges and Applications",
+   "arxiv": "1712.00468",
+   "field": "signal_processing",
+   "stress": [
+    "tutorial",
+    "two_column"
+   ],
+   "expect": {
+    "paper_type": "survey",
+    "implementable": false
+   },
+   "checks": [
+    {
+     "field": "method",
+     "desc": "overview of graph signal processing",
+     "patterns": [
+      "graph"
+     ],
+     "critical": true
+    },
+    {
+     "field": "any",
+     "desc": "graph Fourier transform / frequency",
+     "patterns": [
+      "fourier",
+      "frequenc"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "graph filtering",
+     "patterns": [
+      "filter"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "sampling of graph signals",
+     "patterns": [
+      "sampling"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "learning the graph / topology inference",
+     "patterns": [
+      "graph learning",
+      "topology",
+      "learn(ing)? the graph",
+      "infer"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "Laplacian or adjacency as shift operator",
+     "patterns": [
+      "laplacian",
+      "adjacency"
+     ]
+    }
+   ],
+   "judge_notes": "Overview (Proc. IEEE) of GSP: graph signals, shift operators (adjacency, Laplacian), graph Fourier transform and frequency, filtering, sampling and interpolation, graph learning from data, applications (sensor networks, images, brain, ML) and open challenges. Related to the DSP on Graphs paper (1210.4752)."
+  },
+  {
+   "id": "massive_mimo",
+   "name": "Massive MIMO for Next Generation Wireless Systems",
+   "arxiv": "1304.6690",
+   "field": "communications",
+   "stress": [
+    "tutorial",
+    "two_column"
+   ],
+   "expect": {
+    "paper_type": "survey",
+    "implementable": false
+   },
+   "quick": true,
+   "checks": [
+    {
+     "field": "method",
+     "desc": "massive MIMO: many more base-station antennas than users",
+     "patterns": [
+      "antenna"
+     ],
+     "critical": true
+    },
+    {
+     "field": "any",
+     "desc": "TDD and channel reciprocity",
+     "patterns": [
+      "\\bTDD\\b",
+      "reciprocity"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "pilot contamination",
+     "patterns": [
+      "pilot contamination"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "linear precoding / detection",
+     "patterns": [
+      "linear",
+      "precod",
+      "maximum ratio",
+      "zero.?forcing"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "low-cost / low-power hardware",
+     "patterns": [
+      "low.?cost",
+      "inexpensive",
+      "low.?power",
+      "hardware"
+     ]
+    }
+   ],
+   "judge_notes": "IEEE Communications Magazine overview: base stations with hundreds of antennas serving tens of terminals; TDD with uplink pilots and channel reciprocity; simple linear processing (MR, ZF); large energy-efficiency gains; low-cost hardware; challenges include pilot contamination, channel measurements, and FDD."
+  },
+  {
+   "id": "irs_overview",
+   "name": "Towards Smart and Reconfigurable Environment: Intelligent Reflecting Surface Aided Wireless Network",
+   "arxiv": "1905.00152",
+   "field": "communications",
+   "stress": [
+    "tutorial",
+    "two_column"
+   ],
+   "expect": {
+    "paper_type": "survey",
+    "implementable": false
+   },
+   "checks": [
+    {
+     "field": "method",
+     "desc": "intelligent reflecting surface overview",
+     "patterns": [
+      "reflecting surface",
+      "\\bIRS\\b"
+     ],
+     "critical": true
+    },
+    {
+     "field": "any",
+     "desc": "passive beamforming / phase shifts",
+     "patterns": [
+      "passive",
+      "phase shift"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "compared with relays",
+     "patterns": [
+      "relay"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "channel estimation challenge",
+     "patterns": [
+      "channel estimation"
+     ]
+    },
+    {
+     "field": "any",
+     "desc": "deployment / applications",
+     "patterns": [
+      "deploy",
+      "application"
+     ]
+    }
+   ],
+   "judge_notes": "Magazine-style overview of IRS: reflecting elements with adjustable phase shifts, passive beamforming, comparison with relays and other technologies, applications, and challenges (channel estimation, passive beamforming optimization, deployment). Related to the IRS beamforming paper (1810.03961)."
+  }
+ ]
+}

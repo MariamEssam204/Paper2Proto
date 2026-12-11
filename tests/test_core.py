@@ -73,3 +73,12 @@ def test_extraction_defaults():
     e = Extraction.model_validate({"title": "t", "paper_type": "survey", "implementable": False, "method": "m"})
     assert e.implementation_targets == [] and e.dataset.name == ""
     assert Extraction.model_validate(EXTRACTION).domain_fields["task"] == "image classification"
+
+
+def test_old_style_arxiv_ids():
+    from p2c.pipeline import paper_id
+    from p2c.tools.paper import arxiv_id
+    assert arxiv_id("math/0409186") == "math/0409186"
+    assert arxiv_id("https://arxiv.org/abs/math/0409186v2") == "math/0409186"
+    assert arxiv_id("https://arxiv.org/pdf/1512.03385v1") == "1512.03385"
+    assert paper_id("math/0409186") == "math_0409186"

@@ -2,15 +2,16 @@
 
   python cli.py run <arXiv id | URL | PDF>      # overview, method diagram, report in runs/<id>/
   python cli.py run <paper> --implement         # also the early prototype preview (Stage 4)
-  python cli.py eval [--only resnet unet]       # Reader on the eval papers, then score
+  python cli.py eval [--quick] [--group ml stress] [--only resnet] [--judge]
+                                                # agent on the eval papers, then score
+  python cli.py judge runs/<eval_run>           # LLM judge with the rubrics, then re-score
+  python cli.py score runs/<eval_run>           # re-score a run (no model calls)
 
 After `pip install -e .` the same commands work as `p2c run ...` and `p2c eval ...`.
 """
 from __future__ import annotations
 
 import argparse
-import json
-import time
 from datetime import datetime
 from pathlib import Path
 
@@ -39,36 +40,38 @@ def cmd_run(args) -> None:
 
 
 def cmd_eval(args) -> None:
-    from evals.score import EVALS, score_run
-    from p2c.agents import reader
-    from p2c.tools.paper import load_text
+    from evals.runner import run_eval
+    from evals.score import load_papers, score_run
 
-    llm = _llm_factory(args.provider, args.model)("reader")
-    papers = json.loads(EVALS.read_text())["papers"]
-    if args.only:
-        papers = [p for p in papers if p["id"] in args.only]
-    run_dir = Path("runs") / (args.run_name or f"eval_stage0_{llm.provider}_{datetime.now():%Y%m%d_%H%M}")
-    run_dir.mkdir(parents=True, exist_ok=True)
-    (run_dir / "run.json").write_text(json.dumps(
-        {"stage": "0", "provider": llm.provider, "model": llm.model, "max_chars": args.max_chars}, indent=2))
-    for i, p in enumerate(papers):
-        print(f"[{i + 1}/{len(papers)}] {p['id']} ({p['arxiv']}) ...", flush=True)
-        record = {"paper": p["id"], "arxiv": p["arxiv"]}
-        try:
-            res = reader.run(load_text(p["arxiv"], args.max_chars), llm)
-            record.update(valid=res.valid, attempts=res.attempts, error=res.error,
-                          input_tokens=res.input_tokens, output_tokens=res.output_tokens,
-                          seconds=round(res.seconds, 1), log=res.log, raw=None if res.valid else res.raw,
-                          extraction=res.output.model_dump() if res.valid else None)
-            print(f"    valid={res.valid} calls={res.attempts} tokens={res.input_tokens}+{res.output_tokens}")
-        except Exception as e:  # keep going; a failed paper scores 0
-            record.update(valid=False, error=f"{type(e).__name__}: {e}", extraction=None)
-            print(f"    ERROR {record['error'][:200]}")
-        (run_dir / f"{p['id']}.json").write_text(json.dumps(record, indent=2, ensure_ascii=False))
-        if i < len(papers) - 1:
-            time.sleep(args.pause)
-    print()
-    score_run(run_dir)
+    papers = load_papers(groups=args.group, only=args.only, quick=args.quick)
+    if not papers:
+        raise SystemExit("No eval papers match the filters.")
+    llm_for = _llm_factory(args.provider, args.model)
+    reader = llm_for("reader")
+    run_dir = Path("runs") / (args.run_name or f"eval_s{args.stage}_{reader.provider}_{datetime.now():%Y%m%d_%H%M}")
+    run_eval(papers, llm_for, run_dir, args.max_chars, pause=args.pause,
+             meta={"stage": args.stage, "provider": reader.provider, "model": reader.model})
+    if args.judge:
+        _judge(run_dir, args, papers)
+    score_run(run_dir, papers, stage=args.stage)
+
+
+def _judge(run_dir: Path, args, papers=None) -> None:
+    from evals.judge import judge_run
+    cfg = config.load().get("judge", {})
+    llm = LLM(args.judge_provider or cfg.get("provider"), args.judge_model or cfg.get("model"), tier="strong")
+    judge_run(run_dir, llm, cfg.get("max_chars", 60_000), papers=papers, pause=args.pause)
+
+
+def cmd_judge(args) -> None:
+    from evals.score import score_run
+    _judge(Path(args.run), args)
+    score_run(Path(args.run))
+
+
+def cmd_score(args) -> None:
+    from evals.score import score_run
+    score_run(Path(args.run), log=not args.no_log)
 
 
 def main() -> None:
@@ -85,11 +88,30 @@ def main() -> None:
     r.add_argument("--implement", action="store_true", help="also try the early prototype preview")
     r.set_defaults(fn=cmd_run)
 
-    e = sub.add_parser("eval", help="run the Reader on the eval papers and score it")
+    def judge_opts(p):
+        p.add_argument("--judge-provider", help="judge provider (default: judge.provider in config.yaml)")
+        p.add_argument("--judge-model", help="judge model (default: judge.model in config.yaml)")
+        p.add_argument("--pause", type=float, default=5, help="seconds between papers (rate limits)")
+
+    e = sub.add_parser("eval", help="run the agent on the eval papers and score it")
+    e.add_argument("--group", nargs="*", help="eval groups: ml signal_processing communications survey stress")
     e.add_argument("--only", nargs="*", help="eval paper ids")
-    e.add_argument("--pause", type=float, default=5, help="seconds between papers (rate limits)")
-    e.add_argument("--run-name")
+    e.add_argument("--quick", action="store_true", help="the quick set only")
+    e.add_argument("--judge", action="store_true", help="also run the LLM judge")
+    e.add_argument("--stage", default="1", help="stage label for the results log")
+    e.add_argument("--run-name", help="reuse a name to resume a stopped run")
+    judge_opts(e)
     e.set_defaults(fn=cmd_eval)
+
+    j = sub.add_parser("judge", help="grade an eval run with the rubrics, then re-score it")
+    j.add_argument("run", help="runs/<eval_run>")
+    judge_opts(j)
+    j.set_defaults(fn=cmd_judge)
+
+    s = sub.add_parser("score", help="re-score an eval run (no model calls)")
+    s.add_argument("run", help="runs/<eval_run>")
+    s.add_argument("--no-log", action="store_true", help="do not append to evals/results_log.csv")
+    s.set_defaults(fn=cmd_score)
 
     args = ap.parse_args()
     args.fn(args)

@@ -1,0 +1,34 @@
+# Rubric for the Explainer's Overview. Domain overrides: p2c/rubrics/<domain>/overview.yaml.
+pass_ratio: 0.8
+checks:
+  - id: problem_correct
+    critical: true
+    question: Does "problem" state the gap the paper itself says it addresses?
+  - id: core_idea_correct
+    critical: true
+    question: Does "core_idea" describe the paper's approach correctly in plain words?
+  - id: results_are_results
+    critical: true
+    question: >-
+      Does "results_claimed" hold only results of experiments or measurements reported in the paper,
+      each with exact numbers, setting and comparison? (Fail if general statements or contributions
+      are listed as results, or if any number differs from the paper. Must be empty when the paper
+      reports no experiments.)
+  - id: has_experiments_correct
+    critical: true
+    question: Is "has_experiments" true exactly when the paper reports experiments, simulations or measurements?
+  - id: wording_kept
+    critical: true
+    question: Are all claims stated no more strongly or generally than the paper states them?
+  - id: numbers_kept
+    question: Are the numbers that matter (sizes, settings, scores, gains) kept exactly, with units?
+  - id: contributions_match
+    question: Do the contributions match what the paper says it contributes, without missing a main one?
+  - id: limitations_fair
+    question: >-
+      Are the limitations ones the paper states or that follow plainly from it, without inventing
+      weaknesses or overstating them?
+  - id: plain_language
+    question: Could a researcher new to the topic follow it, with uncommon terms defined?
+  - id: sources_given
+    question: Does "sources" point to the section for the main fields and each claimed result?

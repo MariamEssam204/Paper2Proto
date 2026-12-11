@@ -1,0 +1,15 @@
+# Survey override: the diagram shows how the survey organizes the field.
+pass_ratio: 0.75
+checks:
+  - id: matches_taxonomy
+    critical: true
+    question: Do the steps or groups follow the survey's own organization of the field?
+  - id: no_invented_parts
+    critical: true
+    question: Is every box something the survey covers?
+  - id: main_parts_present
+    question: Is every main part of the survey's taxonomy present?
+  - id: labels_clear
+    question: Are labels short and specific?
+  - id: sections_cited
+    question: Do the steps say which section covers them?

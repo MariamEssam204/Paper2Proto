@@ -1,0 +1,21 @@
+# Rubric for the Diagrammer's method steps. Domain overrides: p2c/rubrics/<domain>/diagram.yaml.
+pass_ratio: 0.75
+checks:
+  - id: steps_match_method
+    critical: true
+    question: Do the steps follow the paper's method in the paper's order?
+  - id: no_invented_steps
+    critical: true
+    question: Is every step something the paper describes (no invented stages)?
+  - id: key_steps_present
+    question: Is every main step of the method present?
+  - id: loops_shown
+    question: >-
+      Where the method iterates (training loop, iterative algorithm, feedback), is there an edge back
+      to show it? (Pass if the method has no loop.)
+  - id: labels_clear
+    question: Are labels short and specific (not generic like "process data")?
+  - id: groups_sensible
+    question: Do the groups (if any) match parts the paper names, such as encoder and decoder?
+  - id: sections_cited
+    question: Do the steps say which section of the paper describes them?

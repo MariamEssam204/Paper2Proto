@@ -1,8 +1,27 @@
-"""Eval scorer."""
+"""Eval harness: answer keys, scorer, runner and judge, all offline."""
 import json
+import re
 
-from evals.score import numbers_in, score_run
-from tests.fakes import EXTRACTION
+import pytest
+
+from evals import judge as judge_mod
+from evals.runner import run_eval
+from evals.score import (
+    CHECK_KINDS,
+    STRESS_TAGS,
+    diagram_ok,
+    glued_words,
+    load_papers,
+    numbers_in,
+    run_check,
+    score_paper,
+    score_run,
+)
+from p2c import registry
+from p2c.schemas.review import JudgeReply, make_review
+from tests.fakes import EXTRACTION, OVERVIEW, STEPS, FakeLLM
+
+PAPERS = load_papers()
 
 
 def test_numbers():
@@ -10,8 +29,126 @@ def test_numbers():
     assert ns.count(0.0001) >= 4 and 10000 in ns and 1e-9 in ns, ns
 
 
-def test_scoring(tmp_path):
-    (tmp_path / "resnet.json").write_text(json.dumps({"valid": True, "extraction": EXTRACTION}))
+def test_answer_keys_are_well_formed():
+    groups = {p["group"] for p in PAPERS}
+    assert {"ml", "signal_processing", "communications", "survey", "stress"} <= groups
+    for g in ("ml", "signal_processing", "communications", "survey"):
+        assert len([p for p in PAPERS if p["group"] == g]) == 5, g
+    ids = [p["id"] for p in PAPERS]
+    assert len(ids) == len(set(ids)) == 28
+    known_types = set(registry.domains())
+    for p in PAPERS:
+        assert set(p["stress"]) <= set(STRESS_TAGS), p["id"]
+        assert all(t in known_types for t in p["expect"]["paper_type"]
+                   if isinstance(p["expect"]["paper_type"], list)) or p["expect"]["paper_type"] in known_types
+        assert "implementable" in p["expect"] and p["judge_notes"], p["id"]
+        assert any(c.get("critical") for c in p["checks"]), f"{p['id']} has no critical check"
+        for c in p["checks"]:
+            assert sum(k in c for k in CHECK_KINDS) == 1, (p["id"], c)
+            for pat in c.get("patterns", []):
+                re.compile(pat)
+    # every stress tag is covered, and surveys are never implementable
+    for tag in STRESS_TAGS:
+        assert any(tag in p["stress"] for p in PAPERS), tag
+    assert all(not p["expect"]["implementable"] for p in PAPERS if p["expect"]["paper_type"] == "survey")
+
+
+def test_quick_set():
+    quick = load_papers(quick=True)
+    assert 8 <= len(quick) <= 10
+    for g in ("ml", "signal_processing", "communications", "survey"):
+        assert len([p for p in quick if p["group"] == g]) == 2, g
+
+
+def test_check_kinds():
+    out = {"extraction": {"hyperparams": [{"value": "1e-4"}], "method": "residual"},
+           "overview": {"results_claimed": [], "has_experiments": False}}
+    assert run_check(out, {"field": "hyperparams", "number": 0.0001})
+    assert run_check(out, {"field": "any", "patterns": ["resid"]})
+    assert run_check(out, {"field": "overview.results_claimed", "empty": True})
+    assert run_check(out, {"field": "overview.has_experiments", "equals": False})
+    assert not run_check(out, {"field": "overview.missing", "empty": True})
+    assert not run_check({"extraction": {}}, {"field": "overview.results_claimed", "empty": True})
+
+
+def test_diagram_and_glued_words():
+    assert diagram_ok(STEPS)
+    assert not diagram_ok({"steps": STEPS["steps"][:2], "edges": []})
+    assert not diagram_ok({**STEPS, "edges": [["s1", "s9", ""]]})
+    assert glued_words({"extraction": {"method": "aconvolutionalneuralnetworkis used"}})
+    assert not glued_words({"extraction": {"method": "a convolutional neural network"}})
+
+
+def _resnet():
+    return next(p for p in PAPERS if p["id"] == "resnet")
+
+
+def test_score_paper_route_and_facts():
+    out = {"extraction": EXTRACTION, "overview": OVERVIEW, "method_steps": STEPS, "steps": []}
+    row = score_paper(_resnet(), out)
+    assert row["valid"] and row["route_ok"] and row["diagram_ok"] and row["clean_text"]
+    assert row["facts_passed"] >= 10 and row["critical_ok"], row["missed"]
+
+    survey_key = next(p for p in PAPERS if p["id"] == "massive_mimo")
+    row = score_paper(survey_key, {**out, "code": {"code_runs": True}})
+    assert not row["route_ok"] and any("non-implementable" in m for m in row["missed"])
+
+    tutorial = next(p for p in PAPERS if p["id"] == "cnn_tutorial")
+    row = score_paper(tutorial, out)   # OVERVIEW claims results and has_experiments defaults to true
+    assert row["experiments_ok"] is False and not row["critical_ok"]
+
+
+def test_score_run_reports_slices(tmp_path):
+    (tmp_path / "resnet").mkdir()
+    (tmp_path / "resnet" / "state.json").write_text(json.dumps(
+        {"extraction": EXTRACTION, "overview": OVERVIEW, "method_steps": STEPS, "steps": []}))
     rows = {r["paper"]: r for r in score_run(tmp_path)}
-    assert rows["resnet"]["checks_passed"] == rows["resnet"]["checks_total"], rows["resnet"]["missed"]
-    assert rows["unet"]["checks_passed"] == 0 and not rows["unet"]["valid_json"]
+    assert len(rows) == 28 and rows["resnet"]["valid"] and not rows["unet"]["valid"]
+    md = (tmp_path / "results.md").read_text()
+    for s in ("| ml |", "| stress |", "| tag:tutorial |", "| all |"):
+        assert s in md, s
+
+
+def test_runner_end_to_end(tmp_path):
+    llm = FakeLLM([EXTRACTION, OVERVIEW, STEPS])
+    run_eval([_resnet()], lambda agent: llm, tmp_path, log=lambda m: None, text_loader=lambda r, n: "text")
+    assert (tmp_path / "resnet" / "state.json").exists() and (tmp_path / "resnet" / "report.md").exists()
+    meta = json.loads((tmp_path / "run.json").read_text())
+    assert meta["papers"] == ["resnet"]
+    rows = score_run(tmp_path)
+    assert len(rows) == 1 and rows[0]["route_ok"]
+
+
+def test_rubrics_load_with_domain_override():
+    for name in ("extraction", "overview", "diagram"):
+        r = registry.rubric(name)
+        assert r.checks and any(c.critical for c in r.checks) and 0 < r.pass_ratio <= 1
+    assert registry.rubric("overview", "survey").checks[0].id == "scope_correct"
+    assert registry.rubric("overview", "ml").checks[0].id == "problem_correct"   # no ml override
+
+
+def test_review_sums_in_code():
+    rubric = registry.rubric("diagram")
+    ids = [c.id for c in rubric.checks]
+    all_pass = make_review(rubric, JudgeReply(checks=[{"id": i, "passed": True} for i in ids]))
+    assert all_pass.passed and all_pass.ratio == 1.0
+    skipped = make_review(rubric, JudgeReply(checks=[{"id": i, "passed": True} for i in ids[1:]]))
+    assert not skipped.passed and skipped.critical_failed == [ids[0]]   # unanswered critical check fails
+
+
+def test_judge_run(tmp_path):
+    (tmp_path / "resnet").mkdir()
+    (tmp_path / "resnet" / "state.json").write_text(json.dumps(
+        {"extraction": EXTRACTION, "overview": OVERVIEW, "method_steps": STEPS, "steps": []}))
+    replies = [{"checks": [{"id": c.id, "passed": True, "evidence": "Sec 3"} for c in registry.rubric(a).checks]}
+               for a in judge_mod.ARTIFACTS]
+    llm = FakeLLM(replies)
+    out = judge_mod.judge_run(tmp_path, llm, papers=[_resnet()], text_loader=lambda r, n: "text",
+                              log=lambda m: None)
+    assert set(out["resnet"]) == {"extraction", "overview", "diagram"} and len(llm.calls) == 3
+    assert "Reference notes" in llm.calls[0][1]["content"]
+    # resume: nothing left to judge
+    judge_mod.judge_run(tmp_path, FakeLLM([]), papers=[_resnet()],
+                        text_loader=lambda r, n: pytest.fail("should not reload"), log=lambda m: None)
+    rows = score_run(tmp_path, [_resnet()])
+    assert rows[0]["judge_pass"] is True and rows[0]["judge_ratio"] == 1.0

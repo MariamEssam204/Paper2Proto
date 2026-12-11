@@ -1,4 +1,6 @@
-description: Surveys, reviews and tutorials that cover many methods rather than proposing one.
+description: >-
+  Surveys, reviews and overview articles that cover many methods rather than proposing one. A tutorial
+  that teaches one method (e.g. PCA, Kalman filtering, CNN layers) belongs to that method's field instead.
 prompt_hints: >-
   A survey has no single method to implement: set implementable to false. Use architecture to list
   the main families of methods it covers, and method to summarize how the survey organizes the field.

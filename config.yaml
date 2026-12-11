@@ -27,6 +27,14 @@ providers:
     key_env: null
     models: { cheap: "qwen2.5:7b", strong: "qwen2.5:7b" }
 
+# Eval judge (evals/judge.py): a model from another family than the run's, so the agent is not
+# graded by itself. Cerebras' free tier allows long papers (Groq's free 8K tokens/minute does not).
+# Override with --judge-provider / --judge-model. Free model names change often; check the provider.
+judge:
+  provider: cerebras
+  model: qwen-3.8-27b
+  max_chars: 60000        # paper text sent to the judge
+
 # Which tier each agent uses (cheap: fast free model, strong: best free model).
 agents:
   reader: cheap

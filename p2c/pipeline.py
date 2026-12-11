@@ -16,13 +16,15 @@ Log = Callable[[str], None]
 
 
 def paper_id(ref: str) -> str:
-    return arxiv_id(ref) or Path(ref).stem
+    return (arxiv_id(ref) or Path(ref).stem).replace("/", "_")
 
 
 def run_paper(ref: str, llm_for: Callable[[str], object], max_chars: int = 120_000, fresh: bool = False,
-              implement: bool = False, log: Log = print, text_loader=load_text) -> RunState:
-    """llm_for(agent_name) returns the LLM for that agent (lets tests pass a fake)."""
-    pid = paper_id(ref)
+              implement: bool = False, log: Log = print, text_loader=load_text,
+              pid: str | None = None) -> RunState:
+    """llm_for(agent_name) returns the LLM for that agent (lets tests pass a fake).
+    pid names the output folder (default: the arXiv id or PDF name)."""
+    pid = pid or paper_id(ref)
     state = RunState(paper_ref=ref, paper_id=pid) if fresh else RunState.load_or_new(ref, pid)
     text = None
 
