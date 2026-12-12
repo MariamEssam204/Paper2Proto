@@ -19,6 +19,7 @@ p2c eval --judge                 # all 28 papers, LLM judge, score: the end-of-s
 p2c eval --group stress          # one group
 p2c eval --run-name base --quick # same name again resumes a stopped run
 p2c judge runs/<run>             # judge an existing run, then re-score
+p2c judge runs/<run> --fresh     # re-grade everything (after changing the judge model or a rubric)
 p2c score runs/<run>             # re-score only, no model calls
 ```
 Results: `runs/<run>/results.md` (per paper + summary) and one row per slice in
@@ -35,8 +36,8 @@ Results: `runs/<run>/results.md` (per paper + summary) and one row per slice in
 ```
 - `paper_type` may be a list when two domains are both right.
 - `stress` tags: `tutorial` (no experiments), `equations`, `worked_numbers`, `two_column`, `tables`.
-- Check `field`: an Extraction field (`hyperparams`), `any` (whole Extraction), `overview.<field>`,
-  `method_steps` or `all`. One of: `patterns` (case-insensitive regexes, one must match),
+- Check `field`: an Extraction field (`hyperparams`), `extraction` (all of it), `overview.<field>`,
+  `method_steps`, or `any` (extraction, overview and method steps together). One of: `patterns` (case-insensitive regexes, one must match),
   `number` (that value appears; 1e-4, 0.0001 and 10^-4 all count), `equals`, `empty`.
 - `critical: true` marks facts a researcher cannot do without; reported apart.
 

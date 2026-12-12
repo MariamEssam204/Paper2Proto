@@ -11,7 +11,8 @@ checks:
     critical: true
     question: >-
       Does "results_claimed" hold only experiments or measurements the survey itself reports, with
-      exact numbers? (Must be empty if it reports none; summaries of other papers are not results.)
+      every number exactly as in the survey? (Must be empty if it reports none; summaries of other
+      papers are not results.)
   - id: has_experiments_correct
     critical: true
     question: Is "has_experiments" true only if the survey runs its own experiments, simulations or measurements?

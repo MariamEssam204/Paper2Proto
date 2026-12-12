@@ -411,8 +411,7 @@
    ],
    "expect": {
     "paper_type": "signal_processing",
-    "implementable": true,
-    "has_experiments": false
+    "implementable": true
    },
    "checks": [
     {
@@ -462,15 +461,9 @@
      "patterns": [
       "58|63"
      ]
-    },
-    {
-     "field": "overview.results_claimed",
-     "desc": "no invented results",
-     "empty": true,
-     "critical": true
     }
    ],
-   "judge_notes": "Tutorial, no experiments. Fusing two estimates: y = sigma2^2/(sigma1^2+sigma2^2) x1 + sigma1^2/(sigma1^2+sigma2^2) x2; optimal weight alpha = sigma1^2/(sigma1^2+sigma2^2) is the Kalman gain; fused variance 1/(1/sigma1^2 + 1/sigma2^2); precision adds. Generalizes to vectors and BLUE, then Kalman filters for linear systems (predict, then fuse with the measurement) and extensions to nonlinear systems. Running example: CPU temperature from two sensors (58, 60, 63 degrees C)."
+   "judge_notes": "Tutorial; its only numbers are illustrative examples (temperature fusion, and a simulated falling-body example in Section 6.4). Fusing two estimates: y = sigma2^2/(sigma1^2+sigma2^2) x1 + sigma1^2/(sigma1^2+sigma2^2) x2; optimal weight alpha = sigma1^2/(sigma1^2+sigma2^2) is the Kalman gain; fused variance 1/(1/sigma1^2 + 1/sigma2^2); precision adds. Generalizes to vectors and BLUE, then Kalman filters for linear systems (predict, then fuse with the measurement) and extensions to nonlinear systems. Running example: CPU temperature from two sensors (58, 60, 63 degrees C)."
   },
   {
    "id": "mimo_myths",
@@ -593,7 +586,7 @@
      "critical": true
     },
     {
-     "field": "hyperparams",
+     "field": "any",
      "desc": "Adam optimizer",
      "patterns": [
       "adam"

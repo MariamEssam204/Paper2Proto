@@ -45,8 +45,12 @@ def judge_artifact(name: str, output: dict, paper: dict, paper_text: str, llm) -
 
 def judge_run(run_dir: Path, llm, max_chars: int = 60_000, papers: list[dict] | None = None,
               text_loader: Callable[[str, int], str] = load_text, pause: float = 0.0,
-              log: Callable[[str], None] = print) -> dict[str, dict]:
+              log: Callable[[str], None] = print, fresh: bool = False) -> dict[str, dict]:
+    """fresh=True drops earlier grades first (use it when the judge model or a rubric changes)."""
     run_dir = Path(run_dir)
+    if fresh:
+        for f in run_dir.glob("*/judge.json"):
+            f.unlink()
     meta_f = run_dir / "run.json"
     meta = json.loads(meta_f.read_text()) if meta_f.exists() else {}
     if papers is None:

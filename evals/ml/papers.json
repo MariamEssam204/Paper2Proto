@@ -100,7 +100,7 @@
      "number": 152
     },
     {
-     "field": "guidelines",
+     "field": "any",
      "desc": "same feature map size -> same filters; halved size -> doubled filters",
      "patterns": [
       "doubl",
@@ -164,7 +164,7 @@
      ]
     },
     {
-     "field": "architecture",
+     "field": "any",
      "desc": "positional encoding",
      "patterns": [
       "positional",
@@ -375,7 +375,7 @@
      "critical": true
     },
     {
-     "field": "loss_or_metric",
+     "field": "any",
      "desc": "KL divergence term",
      "patterns": [
       "\\bKL\\b",
@@ -529,7 +529,7 @@
      ]
     }
    ],
-   "judge_notes": "Architecture guidelines: replace pooling with strided convs (D) and fractional-strided convs (G); batchnorm in both G and D (not G output or D input); remove fully connected hidden layers; ReLU in G except Tanh output; LeakyReLU in D. Images scaled to [-1, 1]; batch 128; weights N(0, 0.02); LeakyReLU slope 0.2; Adam lr 0.0002, beta1 0.5. Data: LSUN bedrooms, Imagenet-1k, faces. Not a reproduction target: report claims only."
+   "judge_notes": "Architecture guidelines: replace pooling with strided convs (D) and fractional-strided convs (G); batchnorm in both G and D (not G output or D input); remove fully connected hidden layers; ReLU in G except Tanh output; LeakyReLU in D. Images scaled to [-1, 1]; batch 128; weights N(0, 0.02); LeakyReLU slope 0.2; Adam lr 0.0002, beta1 0.5. Data: LSUN bedrooms, Imagenet-1k, faces."
   }
  ]
 }

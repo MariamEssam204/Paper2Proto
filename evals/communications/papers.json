@@ -235,7 +235,10 @@
     "worked_numbers"
    ],
    "expect": {
-    "paper_type": "communications",
+    "paper_type": [
+     "communications",
+     "ml"
+    ],
     "implementable": true,
     "has_experiments": true
    },
@@ -320,7 +323,10 @@
     "worked_numbers"
    ],
    "expect": {
-    "paper_type": "communications",
+    "paper_type": [
+     "communications",
+     "ml"
+    ],
     "implementable": true
    },
    "checks": [

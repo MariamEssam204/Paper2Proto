@@ -60,7 +60,8 @@ def _judge(run_dir: Path, args, papers=None) -> None:
     from evals.judge import judge_run
     cfg = config.load().get("judge", {})
     llm = LLM(args.judge_provider or cfg.get("provider"), args.judge_model or cfg.get("model"), tier="strong")
-    judge_run(run_dir, llm, cfg.get("max_chars", 60_000), papers=papers, pause=args.pause)
+    judge_run(run_dir, llm, cfg.get("max_chars", 60_000), papers=papers, pause=args.pause,
+              fresh=getattr(args, "fresh", False))
 
 
 def cmd_judge(args) -> None:
@@ -105,6 +106,8 @@ def main() -> None:
 
     j = sub.add_parser("judge", help="grade an eval run with the rubrics, then re-score it")
     j.add_argument("run", help="runs/<eval_run>")
+    j.add_argument("--fresh", action="store_true",
+                   help="drop earlier grades first (after changing the judge model or a rubric)")
     judge_opts(j)
     j.set_defaults(fn=cmd_judge)
 

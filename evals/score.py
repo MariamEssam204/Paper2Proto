@@ -4,7 +4,8 @@ Usage: p2c score runs/<run_name>      (p2c eval runs the agent, then calls this)
 
 Automatic checks (no LLM):
 - valid: Reader, Explainer and Diagrammer each returned schema-valid output
-- facts: expected facts found in the outputs (checks in the answer key; "critical" ones listed apart)
+- facts: expected facts found in the outputs (a check names where to look: one field, or "any"
+  for the extraction, overview and method steps together) (checks in the answer key; "critical" ones listed apart)
 - route: paper_type and implementable match the key; no code for non-implementable papers
 - experiments: overview.has_experiments matches the key (when the key says)
 - diagram: at least 3 steps, unique ids, every edge between known steps, renders to Mermaid
@@ -92,12 +93,10 @@ _MISSING = object()
 
 
 def resolve(outputs: dict, field: str):
-    """'overview.results_claimed', 'method_steps', 'any' (whole extraction), 'all' (every output),
-    or a bare extraction field such as 'hyperparams'."""
-    if field == "all":
+    """'overview.results_claimed', 'method_steps', 'extraction' (whole extraction), 'any' (every
+    output: extraction, overview and method steps), or a bare extraction field such as 'hyperparams'."""
+    if field in ("any", "all"):
         return {k: outputs.get(k) for k in ("extraction", "overview", "method_steps")}
-    if field == "any":
-        field = "extraction"
     head, _, rest = field.partition(".")
     if head in ("extraction", "overview", "method_steps"):
         value = outputs.get(head)
@@ -112,6 +111,25 @@ def resolve(outputs: dict, field: str):
     return value
 
 
+def flat_text(value) -> str:
+    """All keys and strings of a value, space-joined, without JSON escaping and without LaTeX
+    backslashes (so "\\beta_1" matches "beta")."""
+    parts: list[str] = []
+
+    def walk(v):
+        if isinstance(v, dict):
+            for k, x in v.items():
+                parts.append(str(k))
+                walk(x)
+        elif isinstance(v, (list, tuple)):
+            for x in v:
+                walk(x)
+        elif v is not None:
+            parts.append(str(v))
+    walk(value)
+    return " ".join(parts).replace("\\", "")
+
+
 def run_check(outputs: dict, check: dict) -> bool:
     value = resolve(outputs, check["field"])
     if value is _MISSING:
@@ -120,7 +138,7 @@ def run_check(outputs: dict, check: dict) -> bool:
         return (not value) == bool(check["empty"])
     if "equals" in check:
         return value == check["equals"]
-    text = json.dumps(value, ensure_ascii=False) if not isinstance(value, str) else value
+    text = flat_text(value)
     if "number" in check:
         return any(math.isclose(n, check["number"], rel_tol=1e-6) for n in numbers_in(text))
     return any(re.search(p, text, re.I) for p in check["patterns"])

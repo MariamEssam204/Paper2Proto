@@ -184,3 +184,21 @@ def test_runner_restarts_paper_when_key_points_elsewhere(tmp_path):
     run_eval([key], lambda a: llm, tmp_path, log=lambda m: None, text_loader=lambda r, n: "text")
     assert not llm.replies and not (tmp_path / "resnet" / "judge.json").exists()
     assert json.loads((tmp_path / "resnet" / "state.json").read_text())["paper_ref"] == key["arxiv"]
+
+
+def test_latex_and_any_field():
+    out = {"extraction": {"equations": [{"formula": "m / (1 - \\beta_1^t)"}]},
+           "overview": {"results_claimed": ["LS and MMSE saturate"]}}
+    assert run_check(out, {"field": "equations", "patterns": [r"1\s*-\s*beta"]})
+    assert run_check(out, {"field": "any", "patterns": [r"\bMMSE\b"]})
+    assert not run_check(out, {"field": "extraction", "patterns": [r"\bMMSE\b"]})
+
+
+def test_judge_fresh_drops_old_grades(tmp_path):
+    (tmp_path / "resnet").mkdir()
+    (tmp_path / "resnet" / "state.json").write_text(json.dumps({"extraction": EXTRACTION, "steps": []}))
+    (tmp_path / "resnet" / "judge.json").write_text(json.dumps({"extraction": {"ratio": 0.1}}))
+    reply = {"checks": [{"id": c.id, "passed": True} for c in registry.rubric("extraction").checks]}
+    out = judge_mod.judge_run(tmp_path, FakeLLM([reply]), papers=[_resnet()], fresh=True,
+                              text_loader=lambda r, n: "text", log=lambda m: None)
+    assert out["resnet"]["extraction"]["ratio"] == 1.0

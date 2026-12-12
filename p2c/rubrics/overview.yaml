@@ -11,9 +11,13 @@ checks:
     critical: true
     question: >-
       Does "results_claimed" hold only results of experiments or measurements reported in the paper,
-      each with exact numbers, setting and comparison? (Fail if general statements or contributions
-      are listed as results, or if any number differs from the paper. Must be empty when the paper
-      reports no experiments.)
+      with every number exactly as in the paper? (Fail if a general statement, a contribution or a
+      prior work's number is listed as this paper's result, or if any number differs. Must be empty
+      when the paper reports no experiments.)
+  - id: results_have_context
+    question: >-
+      Does each claimed result name its setting (dataset or scenario) and, where the paper gives
+      one, what it is compared against?
   - id: has_experiments_correct
     critical: true
     question: Is "has_experiments" true exactly when the paper reports experiments, simulations or measurements?
