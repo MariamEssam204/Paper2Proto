@@ -17,7 +17,7 @@ from p2c.tools.paper import load_text
 
 def run_eval(papers: list[dict], llm_for: Callable[[str], object], run_dir: Path, max_chars: int = 120_000,
              meta: dict | None = None, pause: float = 0.0, text_loader=load_text,
-             log: Callable[[str], None] = print) -> Path:
+             log: Callable[[str], None] = print, critic=None) -> Path:
     run_dir = Path(run_dir)
     run_dir.mkdir(parents=True, exist_ok=True)
     meta_f = run_dir / "run.json"
@@ -37,7 +37,7 @@ def run_eval(papers: list[dict], llm_for: Callable[[str], object], run_dir: Path
                 (out / "judge.json").unlink(missing_ok=True)
             try:
                 st = run_paper(p["arxiv"], llm_for, max_chars, pid=p["id"], text_loader=text_loader,
-                               log=lambda m: log("    " + m), fresh=fresh)
+                               log=lambda m: log("    " + m), fresh=fresh, critic=critic)
                 for issue in st.open_issues:
                     log(f"    open issue: {issue[:200]}")
             except Exception as e:  # keep going; a failed paper scores 0

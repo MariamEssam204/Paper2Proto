@@ -9,10 +9,10 @@ from ..tools.diagram import render_mermaid
 AGENT = Agent("diagrammer", MethodSteps)
 
 
-def run(ext: Extraction, paper_text: str, llm) -> AgentResult[MethodSteps]:
+def run(ext: Extraction, paper_text: str, llm, revise: dict[str, str] | None = None) -> AgentResult[MethodSteps]:
     method = ext.model_dump_json(include={"title", "method", "architecture", "pseudocode",
                                           "loss_or_metric", "domain_fields"}, indent=2)
-    return AGENT.run({"Method (from the Reader)": method, "Paper text": paper_text}, llm,
+    return AGENT.run({"Method (from the Reader)": method, "Paper text": paper_text, **(revise or {})}, llm,
                      domain=ext.paper_type)
 
 

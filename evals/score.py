@@ -28,6 +28,8 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
+from p2c.checks.numbers import numbers_in  # shared with the Critic's code checks
+
 EVALS_DIR = Path(__file__).parent
 LOG = EVALS_DIR / "results_log.csv"
 STRESS_TAGS = {
@@ -61,30 +63,6 @@ def load_papers(groups: list[str] | None = None, only: list[str] | None = None, 
 def expected_types(paper: dict) -> list[str]:
     t = paper.get("expect", {}).get("paper_type", [])
     return [t] if isinstance(t, str) else list(t)
-
-
-# ---------- number parsing ----------
-
-_NUM = re.compile(r"10\s*\^\s*\{?[-−]?\d+\}?|(?<![\w.])\d+(?:\.\d+)?\s*[kK]\b|(?<![\w.])[-−]?\d[\d,]*(?:\.\d+)?(?:\s*[eE]\s*[-−+]?\d+)?")
-
-
-def numbers_in(text: str) -> list[float]:
-    out = []
-    for tok in _NUM.findall(text):
-        t = tok.replace("−", "-").replace(" ", "")
-        try:
-            if "^" in t:
-                out.append(10 ** float(t.split("^")[1].strip("{}")))
-            elif t[-1] in "kK":
-                out.append(float(t[:-1]) * 1000)
-            else:
-                out.append(float(t.replace(",", "")))
-        except ValueError:
-            pass
-    # "1 × 10^-4" style: mantissa times power
-    for m in re.finditer(r"(\d+(?:\.\d+)?)\s*[x×*]\s*10\s*\^\s*\{?([-−]?\d+)\}?", text):
-        out.append(float(m.group(1)) * 10 ** float(m.group(2).replace("−", "-")))
-    return out
 
 
 # ---------- checks ----------

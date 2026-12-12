@@ -18,8 +18,9 @@ def domains_text() -> str:
     return "\n".join(lines)
 
 
-def run(paper_text: str, llm) -> AgentResult[Extraction]:
-    res = AGENT.run({"Paper text": paper_text}, llm, values={"domains": domains_text()})
+def run(paper_text: str, llm, revise: dict[str, str] | None = None) -> AgentResult[Extraction]:
+    """revise: extra inputs for a Critic revision round (previous draft and feedback)."""
+    res = AGENT.run({"Paper text": paper_text, **(revise or {})}, llm, values={"domains": domains_text()})
     ext = res.output
     if ext:  # keep the answer inside what the registries know about
         dom = registry.domain(ext.paper_type)

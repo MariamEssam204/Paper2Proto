@@ -54,6 +54,12 @@ Not generated in this run. Prototypes arrive in Stage 4 (preview: `p2c run <pape
 ## Unclear in the paper
 {% for d in ext.unclear_details %}- {{ d }}
 {% endfor %}{% endif %}
+{%- if reviews %}
+## Review by the Critic
+| Part | Result | Checks passed | Revisions |
+|---|---|---|---|
+{% for r in reviews %}| {{ r.artifact }} | {{ "pass" if r.passed else "fail" }} | {{ "%.0f" | format(r.ratio * 100) }}% | {{ r.revisions }} |
+{% endfor %}{% endif %}
 {%- if state.open_issues %}
 ## Open issues in this run
 {% for i in state.open_issues %}- {{ i }}

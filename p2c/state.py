@@ -38,6 +38,8 @@ class RunState(BaseModel):
     code: dict | None = None                 # Stage 4 preview: metrics of the generated code
     steps: list[StepRecord] = Field(default_factory=list)
     open_issues: list[str] = Field(default_factory=list)
+    critic_model: str = ""                   # Stage 2: "" when the Critic was off
+    reviews: dict[str, list[dict]] = Field(default_factory=dict)   # artifact -> one entry per review round
 
     @property
     def dir(self) -> Path:
@@ -56,10 +58,10 @@ class RunState(BaseModel):
             return cls.model_validate_json(path.read_text())
         return cls(paper_ref=paper_ref, paper_id=paper_id)
 
-    def record(self, agent: str, res) -> None:
+    def record(self, agent: str, res, note_issue: bool = True) -> None:
         self.steps.append(StepRecord(agent=agent, valid=res.valid, attempts=res.attempts,
                                      tool_calls=res.tool_calls, input_tokens=res.input_tokens,
                                      output_tokens=res.output_tokens, seconds=round(res.seconds, 2),
                                      error=res.error[:500]))
-        if not res.valid:
+        if not res.valid and note_issue:
             self.open_issues.append(f"{agent}: no valid output after {res.attempts} call(s): {res.error[:200]}")

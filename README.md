@@ -39,7 +39,9 @@ CPU in about 10 minutes, so large models are scaled down.
 Early stage. Stage 0 is built: for any paper it writes the extraction, a one-page overview,
 the method as a Mermaid diagram, and a report. An early prototype preview (`--implement`)
 writes, runs and fixes code on toy data. Stage 1 adds the eval harness (28 papers with answer
-keys, automatic checks, an LLM judge with rubrics); the first baseline on real papers is next. See the [roadmap](#roadmap).
+keys, automatic checks, an LLM judge with rubrics). Stage 2 adds a Critic: every output is
+reviewed against its rubric by a model from another family and sent back for fixes (turn it off
+with `--no-critic`). See the [roadmap](#roadmap).
 
 ## Quick start
 ```bash
@@ -50,6 +52,7 @@ pytest                             # offline tests, no key needed
 p2c run 1512.03385                 # overview, method diagram, report
 p2c run my_paper.pdf --implement   # plus the early prototype preview
 p2c eval --quick                   # agent on 9 eval papers, scored (see evals/README.md)
+p2c calibrate runs/<eval_run>      # the Critic alone on saved outputs, vs the judge and the keys
 ```
 Each run writes `runs/<paper_id>/`: `report.md`, `overview.md`, `method.md` (with the
 diagram), `method.mmd`, `extraction.json` and `state.json`. Re-running a paper skips the
@@ -76,7 +79,9 @@ config.yaml        providers, model tiers, budgets
 p2c/
   llm.py           one client for every provider, model tiers from config.yaml
   agent.py         the shared agent loop: prompt + schema + tools + tier
-  pipeline.py      Stage 0 order: Reader -> Explainer -> Diagrammer -> Reporter
+  pipeline.py      fixed order: Reader -> Explainer -> Diagrammer -> Reporter, each with the Critic loop
+  critic.py        Critic: reviews an output against its rubric; with_critic() revises until it passes
+  checks/          code checks the Critic runs without an LLM call (numbers in the paper, results)
   state.py         run state, saved after every step
   registry.py      loads domains, prompts and backends from their folders
   agents/          reader, explainer, diagrammer, librarian, critic, data_agent, coder, tester, orchestrator, reporter

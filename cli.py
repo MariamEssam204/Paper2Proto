@@ -6,6 +6,9 @@
                                                 # agent on the eval papers, then score
   python cli.py judge runs/<eval_run>           # LLM judge with the rubrics, then re-score
   python cli.py score runs/<eval_run>           # re-score a run (no model calls)
+  python cli.py calibrate runs/<eval_run>       # Critic alone on saved outputs, vs the judge and the keys
+
+The Critic (Stage 2) reviews every output unless --no-critic is given (settings: critic in config.yaml).
 
 After `pip install -e .` the same commands work as `p2c run ...` and `p2c eval ...`.
 """
@@ -30,10 +33,31 @@ def _llm_factory(provider: str | None, model: str | None):
     return llm_for
 
 
+def _critic(args, force: bool = False):
+    """The Critic from config.yaml and the command-line overrides, or None when it is off."""
+    from p2c.critic import Critic
+    cfg = config.load().get("critic", {})
+    if not force and (getattr(args, "no_critic", False) or not cfg.get("enabled", False)):
+        return None
+    provider = args.critic_provider or cfg.get("provider")
+    model = args.critic_model or cfg.get("model")
+    jcfg = config.load().get("judge", {})
+    judge = (getattr(args, "judge_provider", None) or jcfg.get("provider"),
+             getattr(args, "judge_model", None) or jcfg.get("model"))
+    if (provider, model) == judge:
+        raise SystemExit(f"The Critic and the judge are the same model ({provider}/{model}). "
+                         "Pick another --critic-model so the agent is not graded by its own reviewer.")
+    try:
+        llm = LLM(provider, model, tier="strong")
+    except RuntimeError as e:
+        raise SystemExit(f"{e}. Or run with --no-critic.")
+    return Critic(llm, cfg.get("max_rounds", 2), cfg.get("max_chars", 60_000))
+
+
 def cmd_run(args) -> None:
     from p2c.pipeline import run_paper
     state = run_paper(args.paper, _llm_factory(args.provider, args.model), args.max_chars,
-                      fresh=args.fresh, implement=args.implement)
+                      fresh=args.fresh, implement=args.implement, critic=_critic(args))
     report = state.dir / "report.md"
     if report.exists():
         print("\n" + report.read_text())
@@ -48,9 +72,11 @@ def cmd_eval(args) -> None:
         raise SystemExit("No eval papers match the filters.")
     llm_for = _llm_factory(args.provider, args.model)
     reader = llm_for("reader")
+    critic = _critic(args)
     run_dir = Path("runs") / (args.run_name or f"eval_s{args.stage}_{reader.provider}_{datetime.now():%Y%m%d_%H%M}")
-    run_eval(papers, llm_for, run_dir, args.max_chars, pause=args.pause,
-             meta={"stage": args.stage, "provider": reader.provider, "model": reader.model})
+    run_eval(papers, llm_for, run_dir, args.max_chars, pause=args.pause, critic=critic,
+             meta={"stage": args.stage, "provider": reader.provider, "model": reader.model,
+                   "critic_model": critic.model if critic else ""})
     if args.judge:
         _judge(run_dir, args, papers)
     score_run(run_dir, papers, stage=args.stage)
@@ -70,6 +96,13 @@ def cmd_judge(args) -> None:
     score_run(Path(args.run))
 
 
+def cmd_calibrate(args) -> None:
+    from evals.calibrate import calibrate
+    from evals.score import load_papers
+    papers = load_papers(only=args.only) if args.only else None
+    calibrate(Path(args.run), _critic(args, force=True), papers=papers, pause=args.pause, fresh=args.fresh)
+
+
 def cmd_score(args) -> None:
     from evals.score import score_run
     score_run(Path(args.run), log=not args.no_log)
@@ -87,6 +120,14 @@ def main() -> None:
     r.add_argument("paper", help="arXiv id or URL, or a PDF path")
     r.add_argument("--fresh", action="store_true", help="ignore saved steps and start over")
     r.add_argument("--implement", action="store_true", help="also try the early prototype preview")
+
+    def critic_opts(p, switch: bool = True):
+        if switch:
+            p.add_argument("--no-critic", action="store_true", help="turn the Critic off (Stage 1 behaviour)")
+        p.add_argument("--critic-provider", help="Critic provider (default: critic.provider in config.yaml)")
+        p.add_argument("--critic-model", help="Critic model (default: critic.model in config.yaml)")
+
+    critic_opts(r)
     r.set_defaults(fn=cmd_run)
 
     def judge_opts(p):
@@ -102,6 +143,7 @@ def main() -> None:
     e.add_argument("--stage", default="1", help="stage label for the results log")
     e.add_argument("--run-name", help="reuse a name to resume a stopped run")
     judge_opts(e)
+    critic_opts(e)
     e.set_defaults(fn=cmd_eval)
 
     j = sub.add_parser("judge", help="grade an eval run with the rubrics, then re-score it")
@@ -110,6 +152,14 @@ def main() -> None:
                    help="drop earlier grades first (after changing the judge model or a rubric)")
     judge_opts(j)
     j.set_defaults(fn=cmd_judge)
+
+    c = sub.add_parser("calibrate", help="run the Critic alone on a saved run; compare with the judge and keys")
+    c.add_argument("run", help="runs/<eval_run>, e.g. runs/stage1_baseline")
+    c.add_argument("--only", nargs="*", help="eval paper ids")
+    c.add_argument("--fresh", action="store_true", help="drop earlier Critic verdicts first")
+    c.add_argument("--pause", type=float, default=5, help="seconds between papers (rate limits)")
+    critic_opts(c, switch=False)
+    c.set_defaults(fn=cmd_calibrate)
 
     s = sub.add_parser("score", help="re-score an eval run (no model calls)")
     s.add_argument("run", help="runs/<eval_run>")

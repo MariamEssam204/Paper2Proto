@@ -36,6 +36,13 @@ def write(state: RunState) -> dict[str, Path]:
         save("method.mmd", mermaid)
         method_md = _env.get_template("method.md.j2").render(ext=ext, ms=state.method_steps, mermaid=mermaid)
         save("method.md", method_md)
+    reviews = []
+    for artifact, rounds in state.reviews.items():
+        kept = [r for r in rounds if r.get("kept")]
+        if kept:
+            reviews.append({"artifact": artifact, "passed": kept[-1]["passed"], "ratio": kept[-1]["ratio"],
+                            "revisions": len(rounds) - 1})
     save("report.md", _env.get_template("report.md.j2").render(
-        ext=ext, state=state, code=state.code, overview_md=overview_md.strip(), method_md=method_md.strip()))
+        ext=ext, state=state, code=state.code, overview_md=overview_md.strip(), method_md=method_md.strip(),
+        reviews=reviews))
     return files

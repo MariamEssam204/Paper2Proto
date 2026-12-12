@@ -22,6 +22,10 @@ providers:
     base_url: https://api.cerebras.ai/v1
     key_env: CEREBRAS_API_KEY
     models: { cheap: llama-3.3-70b, strong: llama-3.3-70b }
+  cohere:                 # trial key: free, 1,000 calls a month, 20 per minute, non-commercial use
+    base_url: https://api.cohere.ai/compatibility/v1
+    key_env: COHERE_API_KEY
+    models: { cheap: command-a-plus-05-2026, strong: command-a-plus-05-2026 }
   ollama:
     base_url: http://localhost:11434/v1
     key_env: null
@@ -34,6 +38,19 @@ judge:
   provider: cerebras
   model: qwen-3.8-27b
   max_chars: 60000        # paper text sent to the judge
+
+# Critic (Stage 2): reviews each output against its rubric (p2c/rubrics/) and sends it back for fixes.
+# Must be a different model family from the agents and must not be the judge model. Default: Cohere
+# Command A+ on a free trial key (long context; 1,000 calls a month, about 150 for a 28-paper run).
+# Fallback: openrouter with a ":free" model (50 requests a day). Groq's free 8K tokens/minute is too
+# small for paper text, and Cerebras now needs a card. Turn off with --no-critic.
+# Override with --critic-provider / --critic-model.
+critic:
+  enabled: true
+  provider: cohere
+  model: command-a-plus-05-2026
+  max_rounds: 2           # revisions after the first draft
+  max_chars: 60000        # paper text sent to the Critic
 
 # Which tier each agent uses (cheap: fast free model, strong: best free model).
 agents:
