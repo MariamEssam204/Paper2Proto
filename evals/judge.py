@@ -43,7 +43,7 @@ def judge_artifact(name: str, output: dict, paper: dict, paper_text: str, llm) -
     return review
 
 
-def judge_run(run_dir: Path, llm, max_chars: int = 60_000, papers: list[dict] | None = None,
+def judge_run(run_dir: Path, llm, max_chars: int = 0, papers: list[dict] | None = None,
               text_loader: Callable[[str, int], str] = load_text, pause: float = 0.0,
               log: Callable[[str], None] = print, fresh: bool = False) -> dict[str, dict]:
     """fresh=True drops earlier grades first (use it when the judge model or a rubric changes)."""

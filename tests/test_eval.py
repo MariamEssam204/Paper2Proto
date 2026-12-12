@@ -143,8 +143,10 @@ def test_judge_run(tmp_path):
     replies = [{"checks": [{"id": c.id, "passed": True, "evidence": "Sec 3"} for c in registry.rubric(a).checks]}
                for a in judge_mod.ARTIFACTS]
     llm = FakeLLM(replies)
-    out = judge_mod.judge_run(tmp_path, llm, papers=[_resnet()], text_loader=lambda r, n: "text",
+    asked = []
+    out = judge_mod.judge_run(tmp_path, llm, papers=[_resnet()], text_loader=lambda r, n: asked.append(n) or "text",
                               log=lambda m: None)
+    assert asked == [0]  # 0 = the judge reads the whole paper
     assert set(out["resnet"]) == {"extraction", "overview", "diagram"} and len(llm.calls) == 3
     assert "Reference notes" in llm.calls[0][1]["content"]
     # resume: nothing left to judge

@@ -86,7 +86,7 @@ def _judge(run_dir: Path, args, papers=None) -> None:
     from evals.judge import judge_run
     cfg = config.load().get("judge", {})
     llm = LLM(args.judge_provider or cfg.get("provider"), args.judge_model or cfg.get("model"), tier="strong")
-    judge_run(run_dir, llm, cfg.get("max_chars", 60_000), papers=papers, pause=args.pause,
+    judge_run(run_dir, llm, cfg.get("max_chars", 0), papers=papers, pause=args.pause,
               fresh=getattr(args, "fresh", False))
 
 

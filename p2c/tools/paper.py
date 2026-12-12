@@ -40,7 +40,7 @@ def _download(aid: str) -> Path:
 
 
 def load_text(ref: str, max_chars: int = 120_000) -> str:
-    """ref: arXiv id/URL or a local PDF path."""
+    """ref: arXiv id/URL or a local PDF path. max_chars 0 = the whole text."""
     path = Path(ref)
     if not path.exists():
         aid = arxiv_id(ref)
@@ -57,4 +57,4 @@ def load_text(ref: str, max_chars: int = 120_000) -> str:
         tail = text[m.end():]
         app = re.search(r"\n\s*(Appendix|A\s+[A-Z][a-z]+)", tail)
         text = text[: m.start()] + (tail[app.start():] if app else "")
-    return text[:max_chars]
+    return text[:max_chars] if max_chars else text

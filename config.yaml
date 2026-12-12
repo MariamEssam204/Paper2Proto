@@ -31,13 +31,14 @@ providers:
     key_env: null
     models: { cheap: "qwen2.5:7b", strong: "qwen2.5:7b" }
 
-# Eval judge (evals/judge.py): a model from another family than the run's, so the agent is not
-# graded by itself. Cerebras' free tier allows long papers (Groq's free 8K tokens/minute does not).
+# Eval judge (evals/judge.py): grades outputs after a run. Free and long-context, so it reads the whole
+# paper. Gemini 3.1 Flash Lite is a different model from the agents' 3.5 Flash Lite but the same family,
+# so judge scores may lean slightly in the agents' favour; keep this judge fixed so stages compare fairly.
 # Override with --judge-provider / --judge-model. Free model names change often; check the provider.
 judge:
-  provider: cerebras
-  model: qwen-3.8-27b
-  max_chars: 60000        # paper text sent to the judge
+  provider: gemini
+  model: gemini-3.1-flash-lite
+  max_chars: 0            # paper text sent to the judge; 0 = the whole paper
 
 # Critic (Stage 2): reviews each output against its rubric (p2c/rubrics/) and sends it back for fixes.
 # Must be a different model family from the agents and must not be the judge model. Default: Cohere
