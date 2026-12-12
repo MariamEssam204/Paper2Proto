@@ -39,21 +39,29 @@ def test_missing_numbers():
 
 def test_code_checks():
     ok = dict(OVERVIEW, results_claimed=["3.57% top-5 error (Table 4)"])
-    assert run_code_checks("overview", "results_are_results", ok, PAPER) == []
+    assert run_code_checks("overview", "results_are_results", ok, PAPER, hard=False) == []
     bad = dict(OVERVIEW, results_claimed=["2.9% top-5 error"])
-    assert "2.9" in run_code_checks("overview", "results_are_results", bad, PAPER)[0]
+    assert "2.9" in run_code_checks("overview", "results_are_results", bad, PAPER, hard=False)[0]
     tutorial = dict(OVERVIEW, has_experiments=False)
     assert run_code_checks("overview", "has_experiments_correct", tutorial, PAPER)
     ext = dict(EXTRACTION, hyperparams=[{"name": "lr", "value": "0.05"}], numeric_facts=[])
-    assert "0.05" in run_code_checks("extraction", "no_invented_numbers", ext, PAPER)[0]
+    assert run_code_checks("extraction", "no_invented_numbers", ext, PAPER) == []          # advisory only
+    assert "0.05" in run_code_checks("extraction", "no_invented_numbers", ext, PAPER, hard=False)[0]
 
 
-def test_code_check_overrides_critic_pass():
-    critic = Critic(FakeLLM([verdict("overview")]))
-    review, _ = critic.review("overview", Overview(**dict(OVERVIEW, results_claimed=["2.9% error"])), PAPER)
-    assert not review.passed and "results_are_results" in review.critical_failed
-    c = next(c for c in review.checks if c.id == "results_are_results")
-    assert c.evidence.startswith("code check") and "2.9" in c.fix
+def test_hard_check_overrides_critic_and_numbers_are_notes():
+    llm = FakeLLM([verdict("overview")])
+    out = Overview(**dict(OVERVIEW, has_experiments=False, results_claimed=["2.9% error"]))
+    review, _ = Critic(llm).review("overview", out, PAPER)
+    assert not review.passed and "has_experiments_correct" in review.critical_failed     # hard: logic
+    assert "results_are_results" in review.critical_failed                              # hard: logic too
+    user = llm.calls[0][1]["content"]
+    assert "Script notes to verify" in user and "2.9" in user                          # advisory: a note
+    assert user.index("Script notes") < user.index("## Paper text")
+    # a number the script cannot find only becomes a note; the Critic's pass stands
+    llm = FakeLLM([verdict("overview")])
+    review, _ = Critic(llm).review("overview", Overview(**dict(OVERVIEW, results_claimed=["2.9% error"])), PAPER)
+    assert review.passed
 
 
 def test_extraction_review_lists_domains():
@@ -166,8 +174,9 @@ def test_cli_refuses_critic_equal_to_judge():
 
 
 def test_numbers_from_pdf_text_are_not_false_alarms():
-    src = "learning rate of 10−4 and weight decay 5×10−4. Accuracy 75%. top-5 error"
-    assert missing_numbers("lr 1e-4, wd 5e-4, accuracy 0.75", src) == []
+    src = ("learning rate of 10−4 and weight decay 5×10−4. Accuracy 75%. top-5 error. "
+           "up to 60 ×104 iterations, 12, 288 weights")
+    assert missing_numbers("lr 1e-4, wd 5e-4, accuracy 0.75, 600000 iterations, 12288 weights", src) == []
     assert missing_numbers("dropout 0.07", src.replace("top-5", "top-7")) == [0.07]   # not read as "top-7"
 
 

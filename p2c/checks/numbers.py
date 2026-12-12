@@ -27,12 +27,15 @@ def numbers_in(text: str) -> list[float]:
 
 
 def _source_numbers(source: str) -> list[float]:
-    """numbers_in(source) plus readings PDF text loses: a superscript exponent printed flat
-    ("10−4" or "5×10−4" for 10^-4 and 5×10^-4)."""
-    have = numbers_in(source)
+    """numbers_in(source) plus readings that PDF text loses:
+    - a superscript exponent printed flat: "10−4", "5×10−4", "60 ×104" (10^-4, 5×10^-4, 60×10^4);
+    - digit groups split by a space: "12, 288" (12,288)."""
+    have = numbers_in(source) + numbers_in(re.sub(r"(?<=\d),\s+(?=\d{3}(?!\d))", ",", source))
     for m in re.finditer(r"(?:(\d+(?:\.\d+)?)\s*[x×*·]\s*)?10\s?([-−]\s?\d{1,2})(?!\d)", source):
         exp = float(m.group(2).replace("−", "-").replace(" ", ""))
         have.append((float(m.group(1)) if m.group(1) else 1.0) * 10 ** exp)
+    for m in re.finditer(r"(\d+(?:\.\d+)?)\s*[x×*·]\s*10\s?(\d{1,2})(?!\d)", source):
+        have.append(float(m.group(1)) * 10 ** float(m.group(2)))
     return have
 
 

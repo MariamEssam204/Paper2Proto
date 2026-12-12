@@ -1,5 +1,7 @@
-"""Code checks on numbers and results: invented or changed numbers, and has_experiments
-agreeing with the results list."""
+"""Code checks on numbers and results.
+
+Numbers missing from the paper text are advisory (hard=False): PDF text loses formatting, so the
+Critic verifies them in the paper. has_experiments vs the results list is pure logic (hard)."""
 from __future__ import annotations
 
 from . import code_check
@@ -10,12 +12,12 @@ def _fmt(ns: list[float]) -> str:
     return ", ".join(f"{n:g}" for n in ns[:6])
 
 
-@code_check("overview", "results_are_results", "numbers_kept")
+@code_check("overview", "results_are_results", "numbers_kept", hard=False)
 def results_numbers_in_paper(out: dict, paper: str) -> str | None:
     missing = missing_numbers(" ".join(out.get("results_claimed") or []), paper)
     if missing:
-        return (f"results_claimed has numbers that are not in the paper: {_fmt(missing)}. "
-                "Use the paper's exact numbers, or drop the result.")
+        return (f"results_claimed has numbers not found in the paper's extracted text: {_fmt(missing)}. "
+                "Fix: use the paper's exact numbers, or drop the result.")
     return None
 
 
@@ -30,11 +32,11 @@ def experiments_match_results(out: dict, paper: str) -> str | None:
     return None
 
 
-@code_check("extraction", "no_invented_numbers")
+@code_check("extraction", "no_invented_numbers", hard=False)
 def extraction_numbers_in_paper(out: dict, paper: str) -> str | None:
     values = [h.get("value", "") for h in out.get("hyperparams") or []] + list(out.get("numeric_facts") or [])
     missing = missing_numbers(" ".join(values), paper)
     if missing:
-        return (f"hyperparams or numeric_facts have numbers that are not in the paper: {_fmt(missing)}. "
-                "Use the paper's exact values, or move the item to unclear_details.")
+        return (f"hyperparams or numeric_facts have numbers not found in the paper's extracted text: "
+                f"{_fmt(missing)}. Fix: use the paper's exact values, or move the item to unclear_details.")
     return None

@@ -38,7 +38,7 @@ def apply_code_checks(artifact: str, reply: JudgeReply, rubric, output: dict, pa
     out = []
     for rc in rubric.checks:
         c = got.get(rc.id) or CheckResult(id=rc.id, passed=False, evidence="not answered by the Critic")
-        reasons = checks.run(artifact, rc.id, output, paper_text)
+        reasons = checks.run(artifact, rc.id, output, paper_text, hard=True)
         if reasons:
             c = CheckResult(id=rc.id, passed=False, evidence="code check: " + reasons[0],
                             fix=" ".join(reasons) if not c.fix or c.passed else f"{' '.join(reasons)} {c.fix}")
@@ -66,6 +66,12 @@ class Critic:
             inputs[f"Approved input it was built from ({name})"] = text
         for i, r in enumerate(earlier or [], 1):
             inputs[f"Earlier round {i} of this review: failed checks"] = failed_text(r)
+        notes = [f"- {c.id}: {r}" for c in rubric.checks
+                 for r in checks.run(artifact, c.id, output.model_dump(), paper_text, hard=False)]
+        if notes:
+            inputs["Script notes to verify (a script compared numbers with the PDF text, which can lose "
+                   "exponents, fractions and digit grouping; look each one up in the paper before failing)"] = \
+                "\n".join(notes)
         inputs["Paper text"] = paper_text[: self.max_chars] if self.max_chars else paper_text
         domains = ""
         if artifact == "extraction":   # routing needs the list of domains the Reader chose from
