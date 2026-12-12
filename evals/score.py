@@ -158,6 +158,18 @@ def load_outputs(run_dir: Path, paper: dict) -> dict | None:
     return json.loads(f.read_text()) if f.exists() else None
 
 
+INVALID = "judge reply invalid"
+_UNGRADED = (INVALID, "not answered by the judge")
+
+
+def graded(review) -> bool:
+    """A judge review with real grades: not one where the judge answered no check (invalid reply)."""
+    if not (isinstance(review, dict) and "ratio" in review):
+        return False
+    checks = review.get("checks", [])
+    return not checks or not all(str(c.get("evidence", "")).startswith(_UNGRADED) for c in checks)
+
+
 def score_paper(paper: dict, outputs: dict | None, judge: dict | None = None) -> dict:
     row = {"paper": paper["id"], "group": paper["group"], "stress": paper.get("stress", []),
            "valid": False, "facts_passed": 0, "facts_total": len(paper["checks"]), "critical_ok": False,
@@ -207,11 +219,12 @@ def score_paper(paper: dict, outputs: dict | None, judge: dict | None = None) ->
         row["missed"].append("glued words: " + ", ".join(glued[:3]))
 
     if judge:
-        reviews = [r for r in judge.values() if isinstance(r, dict) and "ratio" in r]
+        judge = {a: r for a, r in judge.items() if graded(r)}
+        reviews = list(judge.values())
         if reviews:
             row["judge_pass"] = all(r["passed"] for r in reviews)
             row["judge_ratio"] = round(sum(r["ratio"] for r in reviews) / len(reviews), 3)
-            row["judge_critical_failed"] = [f"{a}:{c}" for a, r in judge.items() if isinstance(r, dict)
+            row["judge_critical_failed"] = [f"{a}:{c}" for a, r in judge.items()
                                             for c in r.get("critical_failed", [])]
     return row
 

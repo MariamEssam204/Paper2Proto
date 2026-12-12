@@ -19,6 +19,7 @@ p2c eval --quick                 # quick set (9 papers), then score
 p2c eval --judge                 # all 28 papers, LLM judge, score: the end-of-stage run
 p2c eval --group stress          # one group
 p2c eval --run-name base --quick # same name again resumes a stopped run
+p2c eval --run-name base --only vae --redo  # run chosen papers again from scratch (e.g. after a prompt fix)
 p2c judge runs/<run>             # judge an existing run, then re-score
 p2c judge runs/<run> --fresh     # re-grade everything (after changing the judge model or a rubric)
 p2c score runs/<run>             # re-score only, no model calls

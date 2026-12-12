@@ -17,7 +17,8 @@ from p2c.tools.paper import load_text
 
 def run_eval(papers: list[dict], llm_for: Callable[[str], object], run_dir: Path, max_chars: int = 120_000,
              meta: dict | None = None, pause: float = 0.0, text_loader=load_text,
-             log: Callable[[str], None] = print, critic=None) -> Path:
+             log: Callable[[str], None] = print, critic=None, redo: bool = False) -> Path:
+    """redo=True runs the given papers again from scratch and drops their judge grades."""
     run_dir = Path(run_dir)
     run_dir.mkdir(parents=True, exist_ok=True)
     meta_f = run_dir / "run.json"
@@ -31,9 +32,11 @@ def run_eval(papers: list[dict], llm_for: Callable[[str], object], run_dir: Path
             log(f"[{i + 1}/{len(papers)}] {p['id']} ({p['arxiv']}, {p['group']})")
             out = run_dir / p["id"]
             saved = out / "state.json"
-            fresh = saved.exists() and json.loads(saved.read_text()).get("paper_ref") != p["arxiv"]
-            if fresh:  # the answer key's paper changed: drop the old outputs and grades
+            moved = saved.exists() and json.loads(saved.read_text()).get("paper_ref") != p["arxiv"]
+            if moved:
                 log("    answer key points to a different paper now; starting this paper over")
+            fresh = moved or (redo and saved.exists())
+            if fresh:  # drop the old outputs' grades too
                 (out / "judge.json").unlink(missing_ok=True)
             try:
                 st = run_paper(p["arxiv"], llm_for, max_chars, pid=p["id"], text_loader=text_loader,

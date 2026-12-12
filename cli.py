@@ -87,7 +87,7 @@ def cmd_eval(args) -> None:
     reader = llm_for("reader")
     critic = _critic(args)
     run_dir = Path("runs") / (args.run_name or f"eval_s{args.stage}_{reader.provider}_{datetime.now():%Y%m%d_%H%M}")
-    run_eval(papers, llm_for, run_dir, args.max_chars, pause=args.pause, critic=critic,
+    run_eval(papers, llm_for, run_dir, args.max_chars, pause=args.pause, critic=critic, redo=args.redo,
              meta={"stage": args.stage, "provider": reader.provider, "model": reader.model,
                    "critic_model": critic.model if critic else ""})
     if args.judge:
@@ -158,6 +158,8 @@ def main() -> None:
     e.add_argument("--judge", action="store_true", help="also run the LLM judge")
     e.add_argument("--stage", default="1", help="stage label for the results log")
     e.add_argument("--run-name", help="reuse a name to resume a stopped run")
+    e.add_argument("--redo", action="store_true",
+                   help="run the selected papers again from scratch in --run-name (drops their grades)")
     judge_opts(e)
     critic_opts(e)
     e.set_defaults(fn=cmd_eval)

@@ -4,7 +4,7 @@ Usage: p2c judge runs/<run_name>     (then re-scores the run)
 
 For every paper and artifact (extraction, overview, diagram) the judge model answers each rubric
 check yes/no with evidence. Sums and pass/fail are computed in code (schemas/review.py).
-Results go to runs/<run>/<paper>/judge.json; finished artifacts are skipped on a re-run.
+Results go to runs/<run>/<paper>/judge.json; finished artifacts are skipped on a re-run. An invalid\njudge reply is not saved (and old ones are dropped), so a re-run grades that artifact again.
 The rubric is chosen by the answer key's paper_type (ground truth), not the agent's guess.
 """
 from __future__ import annotations
@@ -19,7 +19,7 @@ from p2c.agent import Agent
 from p2c.schemas.review import JudgeReply, Review, make_review
 from p2c.tools.paper import load_text
 
-from .score import expected_types, load_outputs, load_papers
+from .score import INVALID, expected_types, graded, load_outputs, load_papers
 
 AGENT = Agent("judge", JudgeReply, tier="strong")
 ARTIFACTS = {"extraction": "extraction", "overview": "overview", "diagram": "method_steps"}  # rubric -> output
@@ -39,7 +39,7 @@ def judge_artifact(name: str, output: dict, paper: dict, paper_text: str, llm) -
     review = make_review(rubric, reply)
     if not res.valid:
         for c in review.checks:
-            c.evidence = c.evidence or f"judge reply invalid: {res.error[:200]}"
+            c.evidence = f"{INVALID}: {res.error[:200]}"
     return review
 
 
@@ -64,14 +64,19 @@ def judge_run(run_dir: Path, llm, max_chars: int = 0, papers: list[dict] | None 
             continue
         jf = run_dir / p["id"] / "judge.json"
         done = json.loads(jf.read_text()) if jf.exists() else {}
+        done = {a: r for a, r in done.items() if graded(r)}  # retry invalid replies
         todo = [a for a, key in ARTIFACTS.items() if outputs.get(key) and a not in done]
         if todo:
             log(f"[{i + 1}/{len(papers)}] judging {p['id']}: {', '.join(todo)}")
             try:
                 text = text_loader(p["arxiv"], max_chars)
                 for a in todo:
-                    done[a] = judge_artifact(a, outputs[ARTIFACTS[a]], p, text, llm).model_dump()
-                    jf.write_text(json.dumps(done, indent=2, ensure_ascii=False))
+                    review = judge_artifact(a, outputs[ARTIFACTS[a]], p, text, llm).model_dump()
+                    if graded(review):
+                        done[a] = review
+                        jf.write_text(json.dumps(done, indent=2, ensure_ascii=False))
+                    else:
+                        log(f"    {a}: {review['checks'][0]['evidence'][:150]}; not saved, a re-run retries it")
                     if pause:
                         time.sleep(pause)
             except Exception as e:  # keep what is graded; a re-run continues from here

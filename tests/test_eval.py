@@ -204,3 +204,34 @@ def test_judge_fresh_drops_old_grades(tmp_path):
     out = judge_mod.judge_run(tmp_path, FakeLLM([reply]), papers=[_resnet()], fresh=True,
                               text_loader=lambda r, n: "text", log=lambda m: None)
     assert out["resnet"]["extraction"]["ratio"] == 1.0
+
+
+def test_invalid_judge_reply_is_not_saved_and_is_retried(tmp_path):
+    (tmp_path / "resnet").mkdir()
+    (tmp_path / "resnet" / "state.json").write_text(json.dumps({"extraction": EXTRACTION, "steps": []}))
+    # an old invalid grade: the judge answered no check
+    old = make_review(registry.rubric("extraction"), JudgeReply(checks=[])).model_dump()
+    (tmp_path / "resnet" / "judge.json").write_text(json.dumps({"extraction": old}))
+    assert score_run(tmp_path, [_resnet()], log=False)[0]["judge_pass"] is None
+    reply = {"checks": [{"id": c.id, "passed": True} for c in registry.rubric("extraction").checks]}
+    out = judge_mod.judge_run(tmp_path, FakeLLM([reply]), papers=[_resnet()],
+                              text_loader=lambda r, n: "text", log=lambda m: None)
+    assert out["resnet"]["extraction"]["ratio"] == 1.0
+
+
+def test_redo_reruns_only_selected_papers(tmp_path):
+    (tmp_path / "resnet").mkdir()
+    (tmp_path / "resnet" / "judge.json").write_text("{}")
+    calls = []
+    import evals.runner as runner_mod
+    orig = runner_mod.run_paper
+    runner_mod.run_paper = lambda ref, llm_for, n, **kw: calls.append(kw["fresh"]) or type(
+        "S", (), {"open_issues": []})()
+    try:
+        run_eval([_resnet()], lambda a: None, tmp_path, log=lambda m: None)
+        assert (tmp_path / "resnet" / "judge.json").exists() and calls == [False]
+        (tmp_path / "resnet" / "state.json").write_text(json.dumps({"paper_ref": _resnet()["arxiv"]}))
+        run_eval([_resnet()], lambda a: None, tmp_path, log=lambda m: None, redo=True)
+        assert not (tmp_path / "resnet" / "judge.json").exists() and calls == [False, True]
+    finally:
+        runner_mod.run_paper = orig
