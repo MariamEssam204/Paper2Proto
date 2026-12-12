@@ -51,7 +51,7 @@ critic:
   provider: cohere
   model: command-a-plus-05-2026
   max_rounds: 2           # revisions after the first draft
-  max_chars: 60000        # paper text sent to the Critic
+  max_chars: 0            # paper text sent to the Critic; 0 = the whole text the agent saw
 
 # Which tier each agent uses (cheap: fast free model, strong: best free model).
 agents:

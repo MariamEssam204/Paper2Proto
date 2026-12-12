@@ -50,7 +50,7 @@ def apply_code_checks(artifact: str, reply: JudgeReply, rubric, output: dict, pa
 class Critic:
     llm: object
     max_rounds: int = 2
-    max_chars: int = 60_000
+    max_chars: int = 0            # 0 = the whole paper text the agent saw
 
     @property
     def model(self) -> str:
@@ -66,7 +66,7 @@ class Critic:
             inputs[f"Approved input it was built from ({name})"] = text
         for i, r in enumerate(earlier or [], 1):
             inputs[f"Earlier round {i} of this review: failed checks"] = failed_text(r)
-        inputs["Paper text"] = paper_text[: self.max_chars]
+        inputs["Paper text"] = paper_text[: self.max_chars] if self.max_chars else paper_text
         domains = ""
         if artifact == "extraction":   # routing needs the list of domains the Reader chose from
             from .agents.reader import domains_text

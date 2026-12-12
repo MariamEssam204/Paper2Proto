@@ -51,7 +51,7 @@ def _critic(args, force: bool = False):
         llm = LLM(provider, model, tier="strong")
     except RuntimeError as e:
         raise SystemExit(f"{e}. Or run with --no-critic.")
-    return Critic(llm, cfg.get("max_rounds", 2), cfg.get("max_chars", 60_000))
+    return Critic(llm, cfg.get("max_rounds", 2), cfg.get("max_chars", 0))
 
 
 def cmd_run(args) -> None:

@@ -142,3 +142,24 @@ def test_calibrate(tmp_path):
     cmp = calibrate(tmp_path, critic, papers=[key], text_loader=lambda r, n: PAPER, log=lambda m: None)
     assert cmp["vs_keys"]["routing"]["caught"] == 1
     assert (tmp_path / "resnet" / "critic.json").exists() and (tmp_path / "calibration.md").exists()
+
+
+def test_critic_reads_whole_paper_by_default():
+    long_text = PAPER + " filler" * 20_000 + " END-OF-PAPER"
+    llm = FakeLLM([verdict("overview")])
+    Critic(llm).review("overview", Overview(**OVERVIEW), long_text)
+    assert "END-OF-PAPER" in llm.calls[0][1]["content"]
+    llm = FakeLLM([verdict("overview")])
+    Critic(llm, max_chars=1000).review("overview", Overview(**OVERVIEW), long_text)
+    assert "END-OF-PAPER" not in llm.calls[0][1]["content"]
+
+
+def test_cli_refuses_critic_equal_to_judge():
+    import argparse
+
+    import cli
+    args = argparse.Namespace(no_critic=False, critic_provider="gemini", critic_model="m",
+                              judge_provider="gemini", judge_model="m")
+    with pytest.raises(SystemExit, match="same model"):
+        cli._critic(args)
+    assert cli._critic(argparse.Namespace(no_critic=True)) is None

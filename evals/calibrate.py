@@ -33,6 +33,8 @@ ARTIFACTS = {"extraction": ("extraction", Extraction), "overview": ("overview", 
 
 def critique_run(run_dir: Path, critic, papers: list[dict], text_loader=load_text, pause: float = 0.0,
                  log: Callable[[str], None] = print, fresh: bool = False) -> dict[str, dict]:
+    meta = json.loads((run_dir / "run.json").read_text()) if (run_dir / "run.json").exists() else {}
+    max_chars = meta.get("max_chars", 120_000)   # the same text the agent saw in that run
     out = {}
     for i, p in enumerate(papers):
         outputs = load_outputs(run_dir, p)
@@ -48,7 +50,7 @@ def critique_run(run_dir: Path, critic, papers: list[dict], text_loader=load_tex
             ext = outputs["extraction"]
             upstream = {"extraction": json.dumps(ext, indent=2, ensure_ascii=False)}
             try:
-                text = text_loader(p["arxiv"], 120_000)
+                text = text_loader(p["arxiv"], max_chars)
                 for a in todo:
                     key, schema = ARTIFACTS[a]
                     review, res = critic.review(a, schema.model_validate(outputs[key]), text, ext.get("paper_type"),
