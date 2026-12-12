@@ -15,6 +15,7 @@ After `pip install -e .` the same commands work as `p2c run ...` and `p2c eval .
 from __future__ import annotations
 
 import argparse
+import os
 from datetime import datetime
 from pathlib import Path
 
@@ -33,6 +34,15 @@ def _llm_factory(provider: str | None, model: str | None):
     return llm_for
 
 
+def _agent_models(args) -> set[tuple[str, str]]:
+    """(provider, model) of every agent, resolved the way LLM() does, without needing API keys."""
+    cfg = config.load()
+    provider = getattr(args, "provider", None) or os.getenv("P2C_PROVIDER") or cfg["provider"]
+    models = cfg["providers"].get(provider, {}).get("models", {})
+    fixed = getattr(args, "model", None) or os.getenv("P2C_MODEL")
+    return {(provider, fixed or models.get(config.tier_for(a), "")) for a in cfg.get("agents", {})}
+
+
 def _critic(args, force: bool = False):
     """The Critic from config.yaml and the command-line overrides, or None when it is off."""
     from p2c.critic import Critic
@@ -47,10 +57,13 @@ def _critic(args, force: bool = False):
     if (provider, model) == judge:
         raise SystemExit(f"The Critic and the judge are the same model ({provider}/{model}). "
                          "Pick another --critic-model so the agent is not graded by its own reviewer.")
+    if (provider, model) in _agent_models(args):
+        raise SystemExit(f"The Critic is the same model as an agent ({provider}/{model}); "
+                         "a model reviewing itself misses its own mistakes. Pick another --critic-model.")
     try:
         llm = LLM(provider, model, tier="strong")
     except RuntimeError as e:
-        raise SystemExit(f"{e}. Or run with --no-critic.")
+        raise SystemExit(f"{e}. Or run with --no-critic.") from None
     return Critic(llm, cfg.get("max_rounds", 2), cfg.get("max_chars", 0))
 
 
@@ -100,6 +113,9 @@ def cmd_calibrate(args) -> None:
     from evals.calibrate import calibrate
     from evals.score import load_papers
     papers = load_papers(only=args.only) if args.only else None
+    if args.only and len(papers) != len(set(args.only)):
+        unknown = sorted(set(args.only) - {p["id"] for p in papers})
+        raise SystemExit(f"Unknown eval paper ids: {', '.join(unknown)}")
     calibrate(Path(args.run), _critic(args, force=True), papers=papers, pause=args.pause, fresh=args.fresh)
 
 

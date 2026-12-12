@@ -82,3 +82,32 @@ def test_old_style_arxiv_ids():
     assert arxiv_id("https://arxiv.org/abs/math/0409186v2") == "math/0409186"
     assert arxiv_id("https://arxiv.org/pdf/1512.03385v1") == "1512.03385"
     assert paper_id("math/0409186") == "math_0409186"
+
+
+def test_llm_retries_dropped_connection(monkeypatch):
+    import requests
+
+    from p2c import llm as llm_mod
+
+    calls = []
+
+    class Resp:
+        status_code = 200
+        text = ""
+
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"choices": [{"message": {"content": "{}"}}], "usage": {}}
+
+    def post(*a, **kw):
+        calls.append(1)
+        if len(calls) == 1:
+            raise requests.ConnectionError("reset")
+        return Resp()
+
+    monkeypatch.setattr(llm_mod.requests, "post", post)
+    monkeypatch.setattr(llm_mod.time, "sleep", lambda s: None)
+    monkeypatch.setenv("GEMINI_API_KEY", "k")
+    assert llm_mod.LLM("gemini").chat([{"role": "user", "content": "hi"}]).text == "{}" and len(calls) == 2

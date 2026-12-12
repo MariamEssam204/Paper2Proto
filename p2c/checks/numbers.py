@@ -26,15 +26,36 @@ def numbers_in(text: str) -> list[float]:
     return out
 
 
-def missing_numbers(claimed: str, source: str, ignore_small: int = 10) -> list[float]:
-    """Numbers in `claimed` that do not appear in `source`. Whole numbers up to `ignore_small`
-    are skipped: they are mostly counts and section or table references, and a false alarm
-    costs a revision round."""
+def _source_numbers(source: str) -> list[float]:
+    """numbers_in(source) plus readings PDF text loses: a superscript exponent printed flat
+    ("10−4" or "5×10−4" for 10^-4 and 5×10^-4)."""
     have = numbers_in(source)
+    for m in re.finditer(r"(?:(\d+(?:\.\d+)?)\s*[x×*·]\s*)?10\s?([-−]\s?\d{1,2})(?!\d)", source):
+        exp = float(m.group(2).replace("−", "-").replace(" ", ""))
+        have.append((float(m.group(1)) if m.group(1) else 1.0) * 10 ** exp)
+    return have
+
+
+def missing_numbers(claimed: str, source: str, ignore_small: int = 10) -> list[float]:
+    """Numbers in `claimed` that do not appear in `source`. Lenient on purpose, because a false
+    alarm sends a correct output back for revision:
+    - whole numbers up to `ignore_small` are skipped (mostly counts and section or table numbers);
+    - a percentage written as a fraction (75% vs 0.75) counts as present;
+    - flat exponents from PDF text (10−4) count as powers of ten."""
+    have = _source_numbers(source)
+
+    def small(x: float) -> bool:
+        x = round(x, 9)
+        return x == int(x) and 0 <= x <= ignore_small
+
+    def present(n: float) -> bool:
+        readings = [n] + [c for c in (n * 100, n / 100) if not small(c)]   # 0.05 is not "top-5"
+        return any(math.isclose(c, h, rel_tol=1e-6, abs_tol=1e-12) for h in have for c in readings)
+
     missing = []
     for n in numbers_in(claimed):
-        if n == int(n) and 0 <= n <= ignore_small:
+        if small(n):
             continue
-        if not any(math.isclose(n, h, rel_tol=1e-6, abs_tol=1e-12) for h in have) and n not in missing:
+        if not present(n) and n not in missing:
             missing.append(n)
     return missing

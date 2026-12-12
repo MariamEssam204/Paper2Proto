@@ -8,7 +8,8 @@ evals/<group>/papers.json   answer keys: ml, signal_processing, communications, 
 evals/ml/round2.json        ViT, BatchNorm, Dropout, YOLOv1 keys kept for round 2 (not loaded)
 evals/score.py              automatic checks, report per group / failure type, results_log.csv
 evals/judge.py              LLM judge with the rubrics in p2c/rubrics/
-evals/runner.py             runs the agent on the eval papers
+evals/runner.py             runs the agent on the eval papers (with the Critic unless --no-critic)
+evals/calibrate.py          checks the Critic's verdicts against the answer keys and the judge
 ```
 Adding a category = adding `evals/<name>/papers.json`. No code changes.
 
@@ -21,6 +22,8 @@ p2c eval --run-name base --quick # same name again resumes a stopped run
 p2c judge runs/<run>             # judge an existing run, then re-score
 p2c judge runs/<run> --fresh     # re-grade everything (after changing the judge model or a rubric)
 p2c score runs/<run>             # re-score only, no model calls
+p2c calibrate runs/<run>         # Critic alone on a run's outputs, vs the judge and the keys (Stage 2)
+p2c eval --no-critic ...         # agent without the Critic (Stage 1 behaviour)
 ```
 Results: `runs/<run>/results.md` (per paper + summary) and one row per slice in
 `evals/results_log.csv` (slices: each group, `tag:<failure type>`, `all`).

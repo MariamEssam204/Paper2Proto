@@ -54,8 +54,15 @@ class LLM:
         delay = 10
         for attempt in range(max_retries + 1):
             t0 = time.time()
-            r = requests.post(f"{self.base_url}/chat/completions", json=body, headers=headers,
-                              timeout=self.timeout)
+            try:
+                r = requests.post(f"{self.base_url}/chat/completions", json=body, headers=headers,
+                                  timeout=self.timeout)
+            except (requests.ConnectionError, requests.Timeout):   # dropped connection: retry like a 5xx
+                if attempt == max_retries:
+                    raise
+                time.sleep(delay)
+                delay *= 2
+                continue
             if r.status_code == 429 or r.status_code >= 500:  # free tiers rate-limit often
                 if attempt == max_retries:
                     r.raise_for_status()

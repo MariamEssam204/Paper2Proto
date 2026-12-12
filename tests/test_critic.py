@@ -163,3 +163,19 @@ def test_cli_refuses_critic_equal_to_judge():
     with pytest.raises(SystemExit, match="same model"):
         cli._critic(args)
     assert cli._critic(argparse.Namespace(no_critic=True)) is None
+
+
+def test_numbers_from_pdf_text_are_not_false_alarms():
+    src = "learning rate of 10−4 and weight decay 5×10−4. Accuracy 75%. top-5 error"
+    assert missing_numbers("lr 1e-4, wd 5e-4, accuracy 0.75", src) == []
+    assert missing_numbers("dropout 0.07", src.replace("top-5", "top-7")) == [0.07]   # not read as "top-7"
+
+
+def test_cli_refuses_critic_equal_to_agent():
+    import argparse
+
+    import cli
+    args = argparse.Namespace(no_critic=False, critic_provider="gemini", critic_model="m", provider="gemini",
+                              model="m", judge_provider="x", judge_model="y")
+    with pytest.raises(SystemExit, match="same model as an agent"):
+        cli._critic(args)
