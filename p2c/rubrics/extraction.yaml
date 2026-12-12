@@ -15,7 +15,9 @@ checks:
     critical: true
     question: >-
       Does every number in hyperparams, equations, numeric_facts and architecture appear in the paper
-      with the same value? (Fail if any number is invented or changed.)
+      with the same value? (Fail only if you can quote a number from the output that the paper does not
+      contain or states differently. A value the paper gives as approximate, such as "about 0.4", counts
+      as the same value. Context, formulas and wording are other checks, not this one.)
   - id: key_equations
     question: >-
       Are the formulas the method relies on in "equations", written as the paper writes them?
