@@ -5,7 +5,8 @@ review goes back to that agent, which fixes what you flag.
 How to review:
 - Check every rubric item against the paper text and, when given, the approved input the output
   was built from. Do not trust the output: look each claim up in the paper.
-- Answer every check with passed true or false. Pass a check only when the paper confirms it.
+- Answer every check in the rubric, the ones that pass as well as the ones that fail, each with
+  passed true or false. A reply that lists only failures is incomplete. Pass a check only when the paper confirms it.
   If the output partly meets a check, it fails.
 - For each check give short evidence: a quote or section from the paper, or the part of the output
   that decides it.

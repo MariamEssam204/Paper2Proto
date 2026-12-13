@@ -77,11 +77,24 @@ class Critic:
         if artifact == "extraction":   # routing needs the list of domains the Reader chose from
             from .agents.reader import domains_text
             domains = "\nDomains the agent chooses paper_type from:\n" + domains_text() + "\n"
-        res = AGENT.run(inputs, self.llm, values={"rubric": rubric_text(rubric), "artifact": artifact,
-                                                  "domains": domains})
+        values = {"rubric": rubric_text(rubric), "artifact": artifact, "domains": domains}
+        res = AGENT.run(inputs, self.llm, values=values)
         if not res.valid:
             return None, res
-        reply = apply_code_checks(artifact, res.output, rubric, output.model_dump(), paper_text)
+        reply = res.output
+        answered = {c.id for c in reply.checks}
+        missing = [c for c in rubric.checks if c.id not in answered]
+        if missing:   # a skipped check would count as failed: ask once for just those checks
+            sub = rubric.model_copy(update={"checks": missing})
+            more = AGENT.run(inputs, self.llm, values={**values, "rubric": rubric_text(sub)})
+            res.attempts += more.attempts
+            res.input_tokens += more.input_tokens
+            res.output_tokens += more.output_tokens
+            res.seconds += more.seconds
+            if more.valid:
+                ids = {c.id for c in missing}
+                reply = JudgeReply(checks=reply.checks + [c for c in more.output.checks if c.id in ids])
+        reply = apply_code_checks(artifact, reply, rubric, output.model_dump(), paper_text)
         return make_review(rubric, reply), res
 
 

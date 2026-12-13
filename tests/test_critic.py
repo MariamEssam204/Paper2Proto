@@ -188,3 +188,13 @@ def test_cli_refuses_critic_equal_to_agent():
                               model="m", judge_provider="x", judge_model="y")
     with pytest.raises(SystemExit, match="same model as an agent"):
         cli._critic(args)
+
+
+def test_critic_asks_again_for_skipped_checks():
+    full = verdict("overview")
+    first = {"checks": full["checks"][:3]}                 # the Critic skipped most checks
+    rest = {"checks": full["checks"][3:]}
+    llm = FakeLLM([first, rest])
+    review, res = Critic(llm).review("overview", Overview(**OVERVIEW), PAPER)
+    assert review.passed and len(llm.calls) == 2 and res.attempts == 2
+    assert "problem_correct" not in llm.calls[1][0]["content"].split("Rubric checks:")[1]   # only the missing ones
