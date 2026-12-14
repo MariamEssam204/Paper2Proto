@@ -68,7 +68,15 @@ def test_extraction_review_lists_domains():
     llm = FakeLLM([verdict("extraction")])
     from p2c.schemas.extraction import Extraction
     review, _ = Critic(llm).review("extraction", Extraction(**EXTRACTION), PAPER, "ml")
-    assert review.passed and "signal_processing" in llm.calls[0][0]["content"]
+    system = llm.calls[0][0]["content"]
+    assert review.passed and "signal_processing" in system and "Routing definitions" in system
+
+
+def test_overview_review_gets_routing_definitions_only():
+    llm = FakeLLM([verdict("overview")])
+    Critic(llm).review("overview", Overview(**OVERVIEW), PAPER)
+    system = llm.calls[0][0]["content"]
+    assert "Routing definitions" in system and "Domains the agent" not in system
 
 
 def _rv(ratio, critical=()):

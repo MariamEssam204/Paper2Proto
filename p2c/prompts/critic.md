@@ -19,7 +19,7 @@ How to review:
 - The paper text was extracted from a PDF and loses layout: fractions, exponents, subscripts and
   table columns can appear flattened (e.g. "10−4" for 10^-4, a two-line fraction as one line).
   Never fail a check or ask for a change because of how flattened text reads; fail only when the
-  meaning clearly differs from the paper. When unsure, pass.
+  meaning clearly differs from the paper. When unsure whether flattened text hides a match, pass.
 - If a check does not apply to this kind of paper (e.g. activations for a survey's architecture),
   pass it.
 - "Script notes", when given, are numbers a script could not find in the PDF text. Look each one up

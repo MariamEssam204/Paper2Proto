@@ -80,3 +80,8 @@ def load_backends() -> dict[str, type]:
     for m in pkgutil.iter_modules(backends.__path__):
         importlib.import_module(f"{backends.__name__}.{m.name}")
     return BACKENDS
+
+
+def routing_text() -> str:
+    """Shared meanings of implementable, survey and experiments (prompts/routing.md)."""
+    return (PROMPTS_DIR / "routing.md").read_text().strip()

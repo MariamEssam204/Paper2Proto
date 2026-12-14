@@ -77,6 +77,8 @@ class Critic:
         if artifact == "extraction":   # routing needs the list of domains the Reader chose from
             from .agents.reader import domains_text
             domains = "\nDomains the agent chooses paper_type from:\n" + domains_text() + "\n"
+        if artifact in ("extraction", "overview"):   # implementable / survey / has_experiments
+            domains += "\n" + registry.routing_text() + "\n"
         values = {"rubric": rubric_text(rubric), "artifact": artifact, "domains": domains}
         res = AGENT.run(inputs, self.llm, values=values)
         if not res.valid:
